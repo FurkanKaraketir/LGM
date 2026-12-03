@@ -2,8 +2,6 @@
 #include "detail.h"
 #include "common_includes.h"
 
-using namespace mw;
-
 #include "app_settings.h"
 #include "app_shortcuts.h"
 #include "canvas.h"
@@ -20,6 +18,8 @@ using namespace mw;
 #include <QStyle>
 #include <QToolBar>
 #include <QWidget>
+
+using namespace mw;
 
 void MainWindow::syncModeUi(GraphScene::Mode mode) {
 

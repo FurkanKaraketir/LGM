@@ -1,8 +1,6 @@
 #include "mainwindow.h"
 #include "detail.h"
 
-using namespace mw;
-
 #include <QAction>
 #include <QDockWidget>
 #include <QSignalBlocker>
@@ -10,6 +8,8 @@ using namespace mw;
 #include <QTabWidget>
 
 #include <cassert>
+
+using namespace mw;
 
 namespace {
 
@@ -140,10 +140,6 @@ void MainWindow::syncPanelMenuActions() {
 
 void MainWindow::showAnalyzeWindow() {
     showPanelTab(PanelTab::Analyze);
-}
-
-void MainWindow::showPropertyPanel() {
-    showPanelTab(PanelTab::Properties);
 }
 
 void MainWindow::raisePropertyPanelForSelection() {

@@ -34,19 +34,13 @@ QString systemTypeLabel(SystemType systemType);
 
 QString branchAcrossVariableText(const BranchItem& branch);
 
-QString defaultNodeAcrossName(int id);
-
 QString defaultNodeAcrossName(int id, SystemType systemType);
-
-QString defaultPassiveThroughName(int id);
 
 QString defaultPassiveThroughName(int id, SystemType systemType);
 
 QString defaultElementConstant(int id, SystemType systemType);
 
 QString throughNameFromConstant(const QString& constant, int fallbackId, SystemType systemType);
-
-QString defaultActiveThroughName(int id);
 
 bool isAutoThroughName(const QString& name);
 
@@ -93,15 +87,11 @@ std::vector<BranchItem*> branchesParallelToPort(
 
 SymEngine::RCP<const SymEngine::Basic> twoPortModulusExpr(const TwoPortItem& twoPort);
 
-QString branchStorageAcrossSymbol(const BranchItem& branch);
-
 QString branchSourceInputSymbol(const BranchItem& branch);
 
 QString branchSourceInputDisplay(const BranchItem& branch);
 
 QString inputDerivativeDisplay(const QString& inputSymbol, const QString& inputLabel);
-
-QString branchSourceInputDotDisplay(const BranchItem& branch);
 
 void applySourceThroughNaming(BranchItem* branch);
 

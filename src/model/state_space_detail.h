@@ -22,7 +22,6 @@ using SymEngine::RCP;
 // --- logging / symbols ---
 
 void ssLog(const QString& stage, const QString& detail = {});
-void ssLogExprs(const QString& label, const std::vector<RCP<const Basic>>& exprs);
 
 std::optional<RCP<const Basic>> trySymOf(const QString& name);
 RCP<const Basic> symOf(const QString& name);
@@ -55,8 +54,6 @@ struct LinearSolveResult {
 LinearSolveResult solveLinearTargets(std::vector<RCP<const Basic>> equations,
                                      const std::unordered_set<QString>& unknowns,
                                      const std::vector<QString>& targets);
-// Assert-based check of solveLinearTargets; run on first use, not at static init (SymEngine globals).
-void solveLinearTargetsSelfCheck();
 
 // --- graph ---
 

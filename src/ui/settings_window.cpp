@@ -1,6 +1,7 @@
 #include "settings_window.h"
 
 #include "app_shortcuts.h"
+#include "detail.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -16,16 +17,6 @@
 #include <QVBoxLayout>
 
 namespace {
-
-void populateSystemTypeCombo(QComboBox* combo) {
-    combo->addItem(QObject::tr("Mechanical (Translational)"),
-                   static_cast<int>(SystemType::Mechanical));
-    combo->addItem(QObject::tr("Mechanical (Rotational)"),
-                   static_cast<int>(SystemType::MechanicalRotational));
-    combo->addItem(QObject::tr("Electrical"), static_cast<int>(SystemType::Electrical));
-    combo->addItem(QObject::tr("Fluid"), static_cast<int>(SystemType::Fluid));
-    combo->addItem(QObject::tr("Heat"), static_cast<int>(SystemType::Heat));
-}
 
 void addAccentItem(QComboBox* combo, const QString& name, const QColor& color) {
     QPixmap swatch(16, 16);
@@ -52,7 +43,7 @@ SettingsWindow::SettingsWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
     setAttribute(Qt::WA_DeleteOnClose, false);
 
     m_defaultSystemType = new QComboBox(this);
-    populateSystemTypeCombo(m_defaultSystemType);
+    mw::populateSystemTypeCombo(m_defaultSystemType);
 
     m_theme = new QComboBox(this);
     m_theme->addItem(tr("System"), static_cast<int>(AppTheme::System));

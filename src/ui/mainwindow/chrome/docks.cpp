@@ -1,8 +1,6 @@
 #include "mainwindow.h"
 #include "detail.h"
 
-using namespace mw;
-
 #include "analyze_window.h"
 #include "app_log.h"
 #include "canvas.h"
@@ -29,28 +27,19 @@ using namespace mw;
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+using namespace mw;
+
 void MainWindow::buildStatusBar() {
-
     auto* hint = new QLabel(modeStatusText(GraphScene::Mode::Select), this);
-
     hint->setContentsMargins(8, 0, 8, 0);
-
     statusBar()->addPermanentWidget(hint, 1);
 
-
-
     connect(m_scene, &GraphScene::modeChanged, this, [hint](GraphScene::Mode mode) {
-
         hint->setText(modeStatusText(mode));
-
     });
-
 }
 
-
-
 void MainWindow::buildDockPanels() {
-
     m_sidePanelDock = new QDockWidget(tr("Panels"), this);
     m_sidePanelDock->setObjectName(QStringLiteral("sidePanelDock"));
     m_sidePanelDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
@@ -93,47 +82,25 @@ void MainWindow::buildDockPanels() {
     });
     connect(m_sidePanelTabs, &QTabWidget::currentChanged, this, &MainWindow::syncPanelMenuActions);
 
-
-
     m_objectListDock = new QDockWidget(tr("Objects"), this);
-
     m_objectListDock->setObjectName(QStringLiteral("objectListDock"));
-
     m_objectListDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
 
-    
-
     m_objectTree = new QTreeWidget(m_objectListDock);
-
     m_objectTree->setColumnCount(2);
-
     m_objectTree->setHeaderLabels({tr("Name"), tr("Kind")});
-
     m_objectTree->header()->setStretchLastSection(false);
-
     m_objectTree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-
     m_objectTree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-
     m_objectTree->setAlternatingRowColors(true);
-
     m_objectTree->setSelectionMode(QAbstractItemView::ExtendedSelection);
-
     m_objectTree->setSelectionBehavior(QAbstractItemView::SelectRows);
-
     m_objectTree->setEditTriggers(QAbstractItemView::EditKeyPressed | QAbstractItemView::SelectedClicked);
-
     m_objectTree->setUniformRowHeights(true);
-
     m_objectTree->setRootIsDecorated(true);
 
-    
-
     m_objectListDock->setWidget(m_objectTree);
-
     addDockWidget(Qt::LeftDockWidgetArea, m_objectListDock);
-
-
 
     m_outputDock = new QDockWidget(tr("Output"), this);
     m_outputDock->setObjectName(QStringLiteral("outputDock"));
@@ -182,29 +149,17 @@ void MainWindow::buildDockPanels() {
     m_outputTabs->addTab(consolePanel, tr("Console"));
     m_outputTabs->tabBar()->setTabData(kConsoleTab, static_cast<int>(PanelTab::Console));
     m_outputTabs->tabBar()->setTabVisible(kConsoleTab, false);
-
     auto* stateSpaceScroll = new QScrollArea(m_outputTabs);
-
     stateSpaceScroll->setWidgetResizable(false);
-
     stateSpaceScroll->setFrameShape(QFrame::NoFrame);
-
     stateSpaceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
     stateSpaceScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
     m_stateSpaceScrollContent = new QWidget(stateSpaceScroll);
-
     m_stateSpaceScrollContent->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
-
     m_stateSpaceLayout = new QVBoxLayout(m_stateSpaceScrollContent);
-
     m_stateSpaceLayout->setContentsMargins(8, 8, 8, 8);
-
     m_stateSpaceLayout->setSpacing(4);
-
     stateSpaceScroll->setWidget(m_stateSpaceScrollContent);
-
     m_outputTabs->addTab(stateSpaceScroll, tr("State Space"));
     m_outputTabs->tabBar()->setTabData(kStateSpaceTab, static_cast<int>(PanelTab::StateSpace));
     m_outputTabs->tabBar()->setTabVisible(kStateSpaceTab, false);
@@ -305,21 +260,13 @@ void MainWindow::buildDockPanels() {
         statusBar()->showMessage(tr("Manual normal tree selection cancelled."), 3000);
         updatePropertyPanel();
     });
-
     connect(m_scene, &GraphScene::graphChanged, this, &MainWindow::updateStateSpacePanel);
-
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::syncObjectTreeSelection);
-
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::updatePropertyPanel);
-
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::raisePropertyPanelForSelection);
-
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::updateFlipBranchAction);
-
     connect(m_objectTree, &QTreeWidget::itemSelectionChanged, this, &MainWindow::onObjectTreeSelectionChanged);
-
     connect(m_objectTree, &QTreeWidget::itemChanged, this, &MainWindow::onObjectTreeItemChanged);
-
     connect(m_objectTree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
         void* ptr = objectPtr(item);
         if (!ptr) {
@@ -341,17 +288,10 @@ void MainWindow::buildDockPanels() {
             m_view->centerOn(gfx);
         }
     });
-
     connect(m_propertyTable, &QTableWidget::itemChanged, this, &MainWindow::onPropertyTableItemChanged);
 
-
-
     updateObjectList();
-
     updateFlipBranchAction();
-
     updateStateSpacePanel();
-
     syncPanelMenuActions();
-
 }

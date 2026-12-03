@@ -117,7 +117,7 @@ void GraphScene::leaveManualNormalTreeMode(bool accept) {
     refreshManualNormalTreeValidation();
     const lg::NormalTreeResult validation = m_manualNormalTreeValidation;
 
-    // ponytail: leave manual mode before signals — manualNormalTreeAccepted calls
+    // Leave manual mode before signals — manualNormalTreeAccepted calls
     // setToolMode(Select), which would re-enter here with cleared validation.
     m_mode = Mode::Select;
     setNormalTreePickingPassthrough(false);
@@ -153,7 +153,7 @@ void GraphScene::cancelManualNormalTreeSelection() {
 }
 
 void GraphScene::setNormalTreePickingPassthrough(bool enabled) {
-    // ponytail: coupler shape sits above branches (z=2); pass clicks through in manual tree mode
+    // Coupler shape sits above branches (z=2); pass clicks through in manual tree mode
     const Qt::MouseButtons buttons = enabled ? Qt::NoButton : Qt::LeftButton;
     for (QGraphicsItem* item : items()) {
         if (auto* twoPort = dynamic_cast<TwoPortItem*>(item)) {
@@ -250,12 +250,6 @@ void GraphScene::beginManualNormalTreeSelection() {
     emit modeChanged(Mode::SelectNormalTree);
     setNormalTreePickingPassthrough(true);
     refreshManualNormalTreeValidation();
-}
-
-QString GraphScene::takeLoadWarning() {
-    const QString warning = m_loadWarning;
-    m_loadWarning.clear();
-    return warning;
 }
 
 void GraphScene::applyNormalTreeHighlight(const lg::NormalTreeResult& result) {
@@ -362,33 +356,6 @@ QString GraphScene::discoveredNormalTreeListLabel(int index) const {
         .arg(tree.stateVariables.size())
         .arg(stateVarSummary)
         .arg(activeMark);
-}
-
-lg::NormalTreeResult GraphScene::commitNormalTreeSelection(
-    const std::vector<BranchItem*>& treeBranches) {
-    std::vector<NodeItem*> nodes;
-    std::vector<BranchItem*> branches;
-    std::vector<TwoPortItem*> twoPorts;
-    collectGraphItems(nodes, branches, twoPorts);
-
-    lg::NormalTreeResult result =
-        lg::validateManualNormalTree(nodes, branches, twoPorts, treeBranches);
-    if (result.status != lg::NormalTreeResult::Status::Ok) {
-        return result;
-    }
-
-    const std::unordered_set<BranchItem*> inTree(treeBranches.begin(), treeBranches.end());
-    for (BranchItem* branch : branches) {
-        if (branch) {
-            branch->setNormalTreeRole(inTree.count(branch) != 0, true);
-        }
-    }
-    m_normalTreeHighlightActive = true;
-    m_lastNormalTreeResult = result;
-    m_lastStateSpaceResult = {};
-    syncActiveSavedNormalTreeIndex();
-    emit normalTreeHighlightChanged();
-    return result;
 }
 
 BranchItem* GraphScene::branchBySerialId(int serialId) const {

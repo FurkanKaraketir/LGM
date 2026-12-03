@@ -57,7 +57,7 @@ void TwoPortItem::syncGeometry() {
     portMid(m_right, right, m_tangentRight);
     const QPainterPath shape = m_kind == TwoPortKind::Gyrator ? gyratorInfinityPath(left, right)
                                                               : transformerCouplerPath(left, right);
-    // ponytail: geometry must be announced before boundingRect() starts returning the new shape
+    // Geometry must be announced before boundingRect() starts returning the new shape
     if (shape != m_shape || left != m_couplerLeft || right != m_couplerRight) {
         prepareGeometryChange();
         m_couplerLeft = left;
@@ -95,7 +95,7 @@ void TwoPortItem::applyPortDefaults() {
     m_v2->setName(QStringLiteral("v\u2082"));
     m_g1->setName(QStringLiteral("ref\u2081"));
     m_g2->setName(QStringLiteral("ref\u2082"));
-    // ponytail: keep createBranch/createNode symbolic names (f3, v4, …) — shared f1/f2 breaks multi two-port models
+    // Keep createBranch/createNode symbolic names (f3, v4, …) — shared f1/f2 breaks multi two-port models
 
     for (BranchItem* branch : {m_left, m_right}) {
         branch->setBranchType(BranchType::T);

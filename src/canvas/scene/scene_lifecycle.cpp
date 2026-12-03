@@ -534,15 +534,6 @@ void GraphScene::clearBranchPending() {
     }
 }
 
-BranchItem* GraphScene::branchAt(const QPointF& scenePos) const {
-    for (QGraphicsItem* item : items(scenePos)) {
-        if (auto* branch = dynamic_cast<BranchItem*>(item)) {
-            return branch;
-        }
-    }
-    return nullptr;
-}
-
 NodeItem* GraphScene::nodeAt(const QPointF& scenePos, const NodeItem* except) const {
     for (QGraphicsItem* item : items(scenePos)) {
         auto* node = dynamic_cast<NodeItem*>(item);

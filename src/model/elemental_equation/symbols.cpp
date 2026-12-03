@@ -100,7 +100,7 @@ bool isTwoPortInternalBranch(const BranchItem& branch) {
     if (branch.isTwoPortPort()) {
         return true;
     }
-    // ponytail: twoPort() is only the primary owner of a cascaded node; the port flag above is authoritative.
+    // TwoPort() is only the primary owner of a cascaded node; the port flag above is authoritative.
     const NodeItem* from = branch.from();
     if (!from) {
         return false;
@@ -117,10 +117,6 @@ SymEngine::RCP<const SymEngine::Basic> twoPortModulusExpr(const TwoPortItem& two
         return SymEngine::integer(1);
     }
     return expr;
-}
-
-QString branchStorageAcrossSymbol(const BranchItem& branch) {
-    return branchAcrossSymbol(branch);
 }
 
 }  // namespace lg

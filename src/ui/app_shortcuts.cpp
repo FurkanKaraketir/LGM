@@ -8,7 +8,7 @@ struct RawShortcutDef {
     const char* keys;
 };
 
-// ponytail: plain C strings only — QKeySequence must not be built before QApplication exists
+// Plain C strings only — QKeySequence must not be built before QApplication exists
 const RawShortcutDef kRaw[] = {
     {"file.new", QT_TR_NOOP("New"), "Ctrl+N"},
     {"file.open", QT_TR_NOOP("Open"), "Ctrl+O"},

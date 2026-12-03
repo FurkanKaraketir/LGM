@@ -6,45 +6,27 @@
 #include <QGraphicsItem>
 #include <QTreeWidgetItemIterator>
 
-#ifdef EXAMPLES_SOURCE_DIR
-#endif
-
 namespace mw {
 
 void setItemObject(QTreeWidgetItem* item, GraphObjectKind kind, void* ptr) {
-
     item->setData(0, kObjectPtrRole, reinterpret_cast<quintptr>(ptr));
-
     item->setData(0, kObjectKindRole, static_cast<int>(kind));
-
 }
 
 void setItemParentTwoPort(QTreeWidgetItem* item, TwoPortItem* twoPort) {
-
     item->setData(0, kParentTwoPortRole, reinterpret_cast<quintptr>(twoPort));
-
 }
 
 TwoPortItem* itemParentTwoPort(const QTreeWidgetItem* item) {
-
     return reinterpret_cast<TwoPortItem*>(item->data(0, kParentTwoPortRole).value<quintptr>());
-
 }
-
-
 
 void* objectPtr(const QTreeWidgetItem* item) {
-
     return reinterpret_cast<void*>(item->data(0, kObjectPtrRole).value<quintptr>());
-
 }
 
-
-
 GraphObjectKind objectKind(const QTreeWidgetItem* item) {
-
     return static_cast<GraphObjectKind>(item->data(0, kObjectKindRole).toInt());
-
 }
 
 QString objectExpansionKey(GraphObjectKind kind, void* ptr) {
@@ -94,6 +76,7 @@ QString examplesDir() {
         return inResources;
     }
 #endif
+
     const QString besideExe =
         QCoreApplication::applicationDirPath() + QStringLiteral("/Examples");
     if (QDir(besideExe).exists()) {
@@ -105,6 +88,7 @@ QString examplesDir() {
         return fromSource;
     }
 #endif
+
     return {};
 }
 
@@ -225,44 +209,24 @@ QTreeWidgetItem* pickObjectTreeItem(const QVector<GraphSelectionEntry>& entries,
     return candidates.front();
 }
 
-
-
 QIcon themedIcon(const char* name, QStyle::StandardPixmap fallback) {
-
     QIcon icon = QIcon::fromTheme(name);
-
     if (icon.isNull()) {
-
         icon = QApplication::style()->standardIcon(fallback);
-
     }
-
     return icon;
-
 }
 
-
-
 QAction* addTool(QActionGroup* group, QToolBar* toolbar, const QIcon& icon, const QString& text,
-
                  const char* shortcutId, GraphScene::Mode mode, GraphView* view) {
-
     auto* action = toolbar->addAction(icon, text);
-
     action->setCheckable(true);
-
     action->setObjectName(QString::fromLatin1(shortcutId));
-
     action->setShortcutContext(Qt::ApplicationShortcut);
-
     action->setData(static_cast<int>(mode));
-
     group->addAction(action);
-
     QObject::connect(action, &QAction::triggered, view, [view, mode] { view->setToolMode(mode); });
-
     return action;
-
 }
 
 QString shortcutToolTip(const QString& label, const QKeySequence& shortcut) {

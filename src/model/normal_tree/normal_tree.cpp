@@ -12,12 +12,6 @@ namespace lg {
 
 using namespace nt;
 
-void populateNormalTreeStateVariables(NormalTreeResult& result,
-                                      const std::vector<BranchItem*>& branches,
-                                      const std::vector<TwoPortItem*>& twoPorts) {
-    extractStateVariables(result, branches, twoPorts);
-}
-
 NormalTreeEnumerationResult enumerateNormalTrees(const std::vector<NodeItem*>& nodes,
                                                  const std::vector<BranchItem*>& branches,
                                                  const std::vector<TwoPortItem*>& twoPorts) {
@@ -121,19 +115,6 @@ NormalTreeEnumerationResult enumerateNormalTrees(const std::vector<NodeItem*>& n
                 .arg(kMaxEnumeratedNormalTrees);
     }
     return result;
-}
-
-NormalTreeResult computeNormalTree(const std::vector<NodeItem*>& nodes,
-                                   const std::vector<BranchItem*>& branches,
-                                   const std::vector<TwoPortItem*>& twoPorts) {
-    const NormalTreeEnumerationResult all = enumerateNormalTrees(nodes, branches, twoPorts);
-    NormalTreeResult result;
-    if (all.trees.empty()) {
-        result.status = all.status;
-        result.message = all.message;
-        return result;
-    }
-    return all.trees.front();
 }
 
 NormalTreeResult validateManualNormalTree(const std::vector<NodeItem*>& nodes,

@@ -1,8 +1,6 @@
 #include "mainwindow.h"
 #include "detail.h"
 
-using namespace mw;
-
 #include "canvas.h"
 
 #include <QCloseEvent>
@@ -12,6 +10,8 @@ using namespace mw;
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
+
+using namespace mw;
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (!confirmDiscardChanges()) {
@@ -97,11 +97,6 @@ bool MainWindow::loadDocumentFromPath(const QString& path, bool fromExamplesMenu
     if (!m_scene->documentFromJson(file.readAll(), &error)) {
         QMessageBox::warning(this, tr("Open Failed"), error);
         return false;
-    }
-
-    const QString loadWarning = m_scene->takeLoadWarning();
-    if (!loadWarning.isEmpty()) {
-        QMessageBox::warning(this, tr("Open"), loadWarning);
     }
 
     m_currentFilePath = path;

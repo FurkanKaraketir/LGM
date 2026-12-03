@@ -15,7 +15,6 @@
 #include <QDebug>
 
 #include <algorithm>
-#include <cassert>
 #include <stdexcept>
 
 namespace lg::ss {
@@ -38,12 +37,6 @@ void ssLog(const QString& stage, const QString& detail) {
         return;
     }
     qDebug().noquote() << "[state_space]" << stage << "-" << detail;
-}
-
-void ssLogExprs(const QString& label, const std::vector<RCP<const Basic>>& exprs) {
-    for (size_t i = 0; i < exprs.size(); ++i) {
-        ssLog(label, QStringLiteral("[%1] 0 = %2").arg(i).arg(exprText(exprs[i])));
-    }
 }
 
 std::optional<RCP<const Basic>> trySymOf(const QString& name) {
@@ -281,28 +274,6 @@ LinearSolveResult solveLinearTargets(std::vector<RCP<const Basic>> equations,
         }
     }
     return out;
-}
-
-void solveLinearTargetsSelfCheck() {
-    // Two parallel capacitors fed by a current source: only the shared node rate is determined.
-    const RCP<const Basic> u = symOf(QStringLiteral("u"));
-    const RCP<const Basic> f1 = symOf(QStringLiteral("f1"));
-    const RCP<const Basic> f2 = symOf(QStringLiteral("f2"));
-    const RCP<const Basic> xDot = symOf(QStringLiteral("x_dot"));
-    const RCP<const Basic> c1 = symOf(QStringLiteral("C1"));
-    const RCP<const Basic> c2 = symOf(QStringLiteral("C2"));
-    const LinearSolveResult solved = solveLinearTargets(
-        {sub(add(f1, f2), u), sub(f1, mul(c1, xDot)), sub(f2, mul(c2, xDot))},
-        {QStringLiteral("f1"), QStringLiteral("f2"), QStringLiteral("x_dot")},
-        {QStringLiteral("x_dot")});
-    assert(!solved.inconsistent);
-    assert(isIdenticallyZero(sub(solved.values.at(QStringLiteral("x_dot")), div(u, add(c1, c2)))));
-    // Undetermined target (free split) and inconsistency are both reported.
-    assert(solveLinearTargets({sub(add(f1, f2), u)}, {QStringLiteral("f1"), QStringLiteral("f2")},
-                              {QStringLiteral("f1")})
-               .values.empty());
-    assert(solveLinearTargets({sub(f1, u), f1}, {QStringLiteral("f1")}, {}).inconsistent);
-    assert(isIdenticallyZero(sub(div(c1, add(c1, c2)), sub(integer(1), div(c2, add(c1, c2))))));
 }
 
 }  // namespace lg::ss

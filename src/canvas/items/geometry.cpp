@@ -1,27 +1,13 @@
-#include "canvas.h"
-
-#include "elemental_equation.h"
+#include "geometry.h"
 
 #include "elemental_equation.h"
 
 #include <QApplication>
-#include <QComboBox>
-#include <QPalette>
 #include <QFontMetricsF>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QGraphicsScene>
-#include <QGraphicsSceneMouseEvent>
-#include <QGraphicsView>
-#include <QLineEdit>
-#include <QLabel>
-#include <QPainter>
+#include <QPalette>
 #include <QPainterPathStroker>
-#include <QRadioButton>
-#include <QStyleOptionGraphicsItem>
-#include <QTransform>
-#include <QVBoxLayout>
 #include <QSet>
+#include <QTransform>
 
 #include <algorithm>
 #include <cmath>
@@ -33,9 +19,8 @@ constexpr qreal kLaneSpread = 48.0;
 constexpr qreal kFieldSpread = 48.0;
 constexpr qreal kFieldSingleBow = 0.08;
 constexpr qreal kFieldRepelFactor = 0.8;
-constexpr qreal kBranchPickWidth = 6.0;
 
-QPainterPath strokedPickShape(const QPainterPath& source, qreal width = kBranchPickWidth) {
+QPainterPath strokedPickShape(const QPainterPath& source, qreal width) {
     if (source.isEmpty()) {
         return source;
     }
@@ -77,7 +62,7 @@ QPointF quadTangent(const QPointF& p0, const QPointF& c, const QPointF& p1, qrea
     return 2.0 * u * (c - p0) + 2.0 * t * (p1 - c);
 }
 
-void appendArrowHead(QPainterPath& path, const QPointF& tip, const QPointF& tangent, qreal size = 9.0, bool withCircle = false) {
+void appendArrowHead(QPainterPath& path, const QPointF& tip, const QPointF& tangent, qreal size, bool withCircle) {
     const qreal len = std::hypot(tangent.x(), tangent.y());
     if (len < 1e-6) {
         return;
@@ -86,7 +71,7 @@ void appendArrowHead(QPainterPath& path, const QPointF& tip, const QPointF& tang
     const QPointF n(-u.y(), u.x());
 
     if (withCircle) {
-        // ponytail: current-source symbol: circle + centered arrow
+        // Current-source symbol: circle + centered arrow
         const qreal circleRadius = 14.0;
         path.addEllipse(tip, circleRadius, circleRadius);
 
@@ -109,7 +94,7 @@ void appendArrowHead(QPainterPath& path, const QPointF& tip, const QPointF& tang
     }
 }
 
-QPainterPath filledArrowHead(const QPointF& tip, const QPointF& tangent, qreal size = 8.0) {
+QPainterPath filledArrowHead(const QPointF& tip, const QPointF& tangent, qreal size) {
     QPainterPath head;
     const qreal len = std::hypot(tangent.x(), tangent.y());
     if (len < 1e-6) {
@@ -125,17 +110,6 @@ QPainterPath filledArrowHead(const QPointF& tip, const QPointF& tangent, qreal s
     return head;
 }
 
-void drawDownArrow(QPainter* painter, const QPointF& top, qreal stemLen = 11.0) {
-    const QPointF bottom = top + QPointF(0.0, stemLen);
-    painter->drawLine(top, bottom);
-    QPainterPath head;
-    head.moveTo(bottom);
-    head.lineTo(bottom + QPointF(-4.5, -5.5));
-    head.lineTo(bottom + QPointF(4.5, -5.5));
-    head.closeSubpath();
-    painter->fillPath(head, painter->pen().color());
-}
-
 QPainterPath stadiumPath(const QRectF& rect) {
     const qreal radius = rect.height() * 0.5;
     QPainterPath path;
@@ -146,78 +120,6 @@ QPainterPath stadiumPath(const QRectF& rect) {
 constexpr qreal kTwoPortPortBow = 28.0;
 constexpr qreal kTwoPortPortBowPerBranch = 16.0;
 constexpr qreal kTwoPortPortBowNeighbor = 22.0;
-constexpr qreal kTfHalfHeight = 6.0;
-constexpr qreal kTfPadX = 2.0;
-
-QPainterPath parallelBranch(const QPointF& a, const QPointF& b, int index, int count,
-                            const QPointF& kickA = {}, const QPointF& kickB = {}, bool active = false,
-                            bool dashedTail = false, bool drawArrow = true) {
-    QPainterPath path;
-    QPointF dir = b - a;
-    const qreal len = std::hypot(dir.x(), dir.y());
-    if (len < 1e-6) {
-        path.moveTo(a);
-        path.lineTo(b);
-        return path;
-    }
-
-    const QPointF u(dir.x() / len, dir.y() / len);
-    const QPointF left(u.y(), -u.x());
-    const qreal lane = (count <= 1) ? 0.0 : kLaneSpread * (index - (count - 1) / 2.0);
-    const QPointF bow = left * (len * kBowFactor + lane);
-
-    const QPointF c1 = a + u * (len / 3.0) + bow + kickA;
-    const QPointF c2 = b - u * (len / 3.0) + bow + kickB;
-
-    if (dashedTail) {
-        QPainterPath solidPart;
-        solidPart.moveTo(a);
-        for (qreal t = 0.0; t <= 0.5; t += 0.01) {
-            solidPart.lineTo(cubicPoint(a, c1, c2, b, t));
-        }
-        path.addPath(solidPart);
-        
-        QPainterPath dashedPart;
-        const qreal dashLen = 8.0;
-        const qreal gapLen = 6.0;
-        qreal distance = 0.0;
-        bool drawing = true;
-        QPointF lastPt = cubicPoint(a, c1, c2, b, 0.5);
-        
-        for (qreal t = 0.5; t <= 1.0; t += 0.005) {
-            QPointF pt = cubicPoint(a, c1, c2, b, t);
-            qreal segLen = std::hypot(pt.x() - lastPt.x(), pt.y() - lastPt.y());
-            distance += segLen;
-            
-            if (drawing && distance >= dashLen) {
-                distance = 0.0;
-                drawing = false;
-            } else if (!drawing && distance >= gapLen) {
-                distance = 0.0;
-                drawing = true;
-                dashedPart.moveTo(pt);
-            }
-            
-            if (drawing) {
-                if (dashedPart.isEmpty()) {
-                    dashedPart.moveTo(lastPt);
-                }
-                dashedPart.lineTo(pt);
-            }
-            lastPt = pt;
-        }
-        path.addPath(dashedPart);
-    } else {
-        path.moveTo(a);
-        path.cubicTo(c1, c2, b);
-    }
-
-    const QPointF mid = cubicPoint(a, c1, c2, b, 0.5);
-    if (drawArrow && active) {
-        appendArrowHead(path, mid, cubicTangent(a, c1, c2, b, 0.5), 9.0, true);
-    }
-    return path;
-}
 
 void fieldLineControls(const QPointF& a, const QPointF& b, int index, int count, QPointF& c1, QPointF& c2,
                        const QPointF& kickA = {}, const QPointF& kickB = {}) {
@@ -324,8 +226,8 @@ QPointF bowControlPoint(const QPointF& a, const QPointF& b, qreal bow) {
     return mid + QPointF(dir.y() / len, -dir.x() / len) * bow;
 }
 
-QPainterPath bowedBranch(const QPointF& top, const QPointF& bottom, qreal bow, bool active = false,
-                         bool dashedTail = false, bool drawArrow = true) {
+QPainterPath bowedBranch(const QPointF& top, const QPointF& bottom, qreal bow, bool active,
+                         bool dashedTail, bool drawArrow) {
     QPainterPath path;
     const QPointF ctrl = bowControlPoint(top, bottom, bow);
     
@@ -470,11 +372,6 @@ void drawGyratorCoupler(QPainter* painter, const QPointF& left, const QPointF& r
     drawPortArrow(painter, left, leftTangent, 5.0);
     drawPortArrow(painter, right, rightTangent, 5.0);
 }
-
-struct BranchArrowGeom {
-    QPointF tip;
-    QPointF tangent;
-};
 
 bool isTwoPortPortBranch(const BranchItem* branch) {
     return branch && branch->isTwoPortPort();
@@ -694,11 +591,6 @@ void externalLaneAtPort(const NodeItem* port, const BranchItem* branch, int& ind
     }
 }
 
-struct BranchEgress {
-    QPointF kickA;
-    QPointF kickB;
-};
-
 // The two-port an external branch leaves from: at a shared junction, the owner nearest the far end.
 TwoPortItem* egressOwner(const NodeItem* port, const QPointF& farEnd) {
     TwoPortItem* best = nullptr;
@@ -757,7 +649,7 @@ QString branchAnnotationLabel(const BranchItem* branch) {
 }
 
 BranchArrowGeom branchArrowGeom(const QPointF& a, const QPointF& b, int index, int count, qreal bow,
-                                const QPointF& kickA = {}, const QPointF& kickB = {}) {
+                                const QPointF& kickA, const QPointF& kickB) {
     if (std::abs(bow) > 1e-6) {
         const QPointF ctrl = bowControlPoint(a, b, bow);
         return {

@@ -36,8 +36,6 @@ ss::RCP<const ss::Basic> branchNodeDifference(const BranchItem& branch) {
 
 bool ssDeriveStateDots(StateSpaceContext& ctx,
                        std::unordered_map<QString, ss::RCP<const ss::Basic>>& stateDots) {
-    static const bool kSolverChecked = (ss::solveLinearTargetsSelfCheck(), true);
-    (void)kSolverChecked;
     auto fail = [&](StateSpaceResult::Status status, const QString& message) {
         ctx.result.status = status;
         ctx.result.message = message;

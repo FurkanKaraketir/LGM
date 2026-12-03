@@ -28,11 +28,7 @@ QColor itemFill(const QWidget* widget);
 void appendArrowHead(QPainterPath& path, const QPointF& tip, const QPointF& tangent, qreal size = 9.0,
                      bool withCircle = false);
 QPainterPath filledArrowHead(const QPointF& tip, const QPointF& tangent, qreal size = 8.0);
-void drawDownArrow(QPainter* painter, const QPointF& top, qreal stemLen = 11.0);
 QPainterPath stadiumPath(const QRectF& rect);
-QPainterPath parallelBranch(const QPointF& a, const QPointF& b, int index, int count,
-                            const QPointF& kickA = {}, const QPointF& kickB = {}, bool active = false,
-                            bool dashedTail = false, bool drawArrow = true);
 QPainterPath fieldLineBranch(const QPointF& a, const QPointF& b, int index, int count, bool active = false,
                              bool dashedTail = false, bool drawArrow = true, const QPointF& kickA = {},
                              const QPointF& kickB = {});

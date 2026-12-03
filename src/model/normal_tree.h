@@ -32,14 +32,6 @@ struct NormalTreeEnumerationResult {
     std::vector<NormalTreeResult> trees;
 };
 
-void populateNormalTreeStateVariables(NormalTreeResult& result,
-                                      const std::vector<BranchItem*>& branches,
-                                      const std::vector<TwoPortItem*>& twoPorts = {});
-
-NormalTreeResult computeNormalTree(const std::vector<NodeItem*>& nodes,
-                                   const std::vector<BranchItem*>& branches,
-                                   const std::vector<TwoPortItem*>& twoPorts = {});
-
 NormalTreeEnumerationResult enumerateNormalTrees(
     const std::vector<NodeItem*>& nodes, const std::vector<BranchItem*>& branches,
     const std::vector<TwoPortItem*>& twoPorts = {});

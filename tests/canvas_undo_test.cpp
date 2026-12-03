@@ -2,9 +2,11 @@
 // Build with -DLGM_BUILD_TESTS=ON and run headless: QT_QPA_PLATFORM=offscreen ctest
 #include "app_shortcuts.h"
 #include "canvas.h"
+#include "elemental_equation.h"
 #include "normal_tree.h"
 #include "normal_tree/normal_tree_detail.h"
 #include "state_space.h"
+#include "state_space_detail.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -16,6 +18,11 @@
 #include <QRandomGenerator>
 #include <QStringList>
 #include <QTimer>
+
+#include <symengine/add.h>
+#include <symengine/integer.h>
+#include <symengine/mul.h>
+#include <symengine/symbol.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -637,6 +644,37 @@ void testAnalysis() {
     }
 }
 
+void testSymbolicHelpers() {
+    using namespace SymEngine;
+    using lg::ss::symOf;
+    // Element parameters are plain symbols, even names SymEngine treats as constants (I, E, pi).
+    RCP<const Basic> parsed;
+    CHECK(lg::parseElementConstant(QStringLiteral("I"), parsed) && is_a<Symbol>(*parsed) &&
+          down_cast<const Symbol&>(*parsed).get_name() == "I");
+
+    // Two parallel capacitors fed by a current source: only the shared node rate is determined.
+    const RCP<const Basic> u = symOf(QStringLiteral("u"));
+    const RCP<const Basic> f1 = symOf(QStringLiteral("f1"));
+    const RCP<const Basic> f2 = symOf(QStringLiteral("f2"));
+    const RCP<const Basic> xDot = symOf(QStringLiteral("x_dot"));
+    const RCP<const Basic> c1 = symOf(QStringLiteral("C1"));
+    const RCP<const Basic> c2 = symOf(QStringLiteral("C2"));
+    const lg::ss::LinearSolveResult solved = lg::ss::solveLinearTargets(
+        {sub(add(f1, f2), u), sub(f1, mul(c1, xDot)), sub(f2, mul(c2, xDot))},
+        {QStringLiteral("f1"), QStringLiteral("f2"), QStringLiteral("x_dot")},
+        {QStringLiteral("x_dot")});
+    CHECK(!solved.inconsistent && solved.values.count(QStringLiteral("x_dot")) == 1 &&
+          lg::ss::isIdenticallyZero(
+              sub(solved.values.at(QStringLiteral("x_dot")), div(u, add(c1, c2)))));
+    // Undetermined target (free split) and inconsistency are both reported.
+    CHECK(lg::ss::solveLinearTargets({sub(add(f1, f2), u)}, {QStringLiteral("f1"), QStringLiteral("f2")},
+                                     {QStringLiteral("f1")})
+              .values.empty());
+    CHECK(lg::ss::solveLinearTargets({sub(f1, u), f1}, {QStringLiteral("f1")}, {}).inconsistent);
+    CHECK(lg::ss::isIdenticallyZero(
+        sub(div(c1, add(c1, c2)), sub(integer(1), div(c2, add(c1, c2))))));
+}
+
 void testShortcutDefaultsUnique() {
     // Every action is an application shortcut, so two equal defaults make Qt fire neither.
     QStringList seen;
@@ -678,6 +716,7 @@ int main(int argc, char** argv) {
         {"document format", testDocumentFormat},
         {"examples round trip", testExamplesRoundTrip},
         {"analysis", testAnalysis},
+        {"symbolic helpers", testSymbolicHelpers},
         {"shortcut defaults unique", testShortcutDefaultsUnique},
     };
     for (const auto& [name, test] : tests) {

@@ -8,8 +8,6 @@
 #include <symengine/integer.h>
 #include <symengine/mul.h>
 #include <symengine/subs.h>
-#include <symengine/mul.h>
-#include <symengine/subs.h>
 
 #include <algorithm>
 #include <queue>

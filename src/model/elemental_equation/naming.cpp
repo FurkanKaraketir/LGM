@@ -91,10 +91,6 @@ QString inputDerivativeDisplay(const QString& inputSymbol, const QString& inputL
     return inputSymbol + QStringLiteral("_dot");
 }
 
-QString branchSourceInputDotDisplay(const BranchItem& branch) {
-    return inputDerivativeDisplay(branchSourceInputSymbol(branch), branchSourceInputDisplay(branch));
-}
-
 QString branchAcrossVariableText(const BranchItem& branch) {
     const NodeItem* from = branch.from();
     const NodeItem* to = branch.to();
@@ -118,10 +114,6 @@ QString branchAcrossVariableText(const BranchItem& branch) {
     return QStringLiteral("%1 - %2").arg(vFrom, vTo);
 }
 
-QString defaultNodeAcrossName(int id) {
-    return defaultNodeAcrossName(id, SystemType::Mechanical);
-}
-
 QString defaultNodeAcrossName(int id, SystemType systemType) {
     switch (systemType) {
     case SystemType::Mechanical:
@@ -136,10 +128,6 @@ QString defaultNodeAcrossName(int id, SystemType systemType) {
         return QStringLiteral("T%1").arg(id);
     }
     return QStringLiteral("v%1").arg(id);
-}
-
-QString defaultPassiveThroughName(int id) {
-    return defaultPassiveThroughName(id, SystemType::Mechanical);
 }
 
 QString defaultPassiveThroughName(int id, SystemType systemType) {
@@ -194,10 +182,6 @@ QString throughNameFromConstant(const QString& constant, int fallbackId, SystemT
         }
     }
     return QStringLiteral("%1%2").arg(prefix).arg(fallbackId);
-}
-
-QString defaultActiveThroughName(int id) {
-    return QStringLiteral("I%1").arg(id);
 }
 
 bool isAutoThroughName(const QString& name) {
