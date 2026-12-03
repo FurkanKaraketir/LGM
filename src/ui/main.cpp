@@ -78,7 +78,8 @@ int main(int argc, char* argv[]) {
     app.setOrganizationName("LGM");
     app.setWindowIcon(QIcon(":/app_logo.ico"));
 
-    applyAppTheme(AppSettings::load().theme);
+    const AppSettings startupSettings = AppSettings::load();
+    applyAppTheme(startupSettings.theme, startupSettings.accent);
 
     AppLog::install();
 

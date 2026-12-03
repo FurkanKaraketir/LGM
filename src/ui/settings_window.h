@@ -30,6 +30,7 @@ private:
 
     QComboBox* m_defaultSystemType = nullptr;
     QComboBox* m_theme = nullptr;
+    QComboBox* m_accent = nullptr;
     QCheckBox* m_snapToGrid = nullptr;
     QCheckBox* m_showGrid = nullptr;
     QSpinBox* m_gridSpacing = nullptr;

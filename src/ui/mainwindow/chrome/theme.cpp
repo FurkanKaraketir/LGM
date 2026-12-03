@@ -112,6 +112,7 @@ void MainWindow::syncDefaultSystemTypeCombo(SystemType type) {
 AppSettings MainWindow::currentSettings() const {
     AppSettings s;
     s.theme = m_theme;
+    s.accent = m_accent;
     s.defaultSystemType = m_scene->defaultSystemType();
     s.snapToGrid = m_scene->snapToGrid();
     s.showGrid = m_scene->showGrid();
@@ -148,7 +149,8 @@ void MainWindow::applyShortcuts(const AppSettings& settings) {
 
 void MainWindow::applySettings(const AppSettings& settings) {
     m_theme = settings.theme;
-    applyAppTheme(settings.theme);
+    m_accent = settings.accent;
+    applyAppTheme(settings.theme, settings.accent);
     m_scene->setDefaultSystemType(settings.defaultSystemType);
     syncDefaultSystemTypeCombo(settings.defaultSystemType);
     m_scene->setSnapToGrid(settings.snapToGrid);

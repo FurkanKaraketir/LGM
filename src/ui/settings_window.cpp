@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeySequenceEdit>
+#include <QPixmap>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -26,6 +27,24 @@ void populateSystemTypeCombo(QComboBox* combo) {
     combo->addItem(QObject::tr("Heat"), static_cast<int>(SystemType::Heat));
 }
 
+void addAccentItem(QComboBox* combo, const QString& name, const QColor& color) {
+    QPixmap swatch(16, 16);
+    swatch.fill(color);
+    combo->addItem(QIcon(swatch), name, color);
+}
+
+// All dark enough that white highlighted text stays readable on them.
+void populateAccentCombo(QComboBox* combo) {
+    addAccentItem(combo, QObject::tr("Blue"), ci::kSelectionColor);
+    addAccentItem(combo, QObject::tr("Teal"), QColor(0x00, 0x79, 0x6B));
+    addAccentItem(combo, QObject::tr("Green"), QColor(0x2E, 0x7D, 0x32));
+    addAccentItem(combo, QObject::tr("Orange"), QColor(0xE6, 0x51, 0x00));
+    addAccentItem(combo, QObject::tr("Red"), QColor(0xC6, 0x28, 0x28));
+    addAccentItem(combo, QObject::tr("Purple"), QColor(0x6A, 0x1B, 0x9A));
+    addAccentItem(combo, QObject::tr("Pink"), QColor(0xAD, 0x14, 0x57));
+    addAccentItem(combo, QObject::tr("Graphite"), QColor(0x54, 0x6E, 0x7A));
+}
+
 }  // namespace
 
 SettingsWindow::SettingsWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
@@ -40,6 +59,9 @@ SettingsWindow::SettingsWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
     m_theme->addItem(tr("Light"), static_cast<int>(AppTheme::Light));
     m_theme->addItem(tr("Dark"), static_cast<int>(AppTheme::Dark));
 
+    m_accent = new QComboBox(this);
+    populateAccentCombo(m_accent);
+
     m_snapToGrid = new QCheckBox(tr("Snap new items to grid"), this);
     m_showGrid = new QCheckBox(tr("Show grid"), this);
 
@@ -52,6 +74,7 @@ SettingsWindow::SettingsWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
 
     auto* generalForm = new QFormLayout;
     generalForm->addRow(tr("Theme:"), m_theme);
+    generalForm->addRow(tr("Accent colour:"), m_accent);
     generalForm->addRow(tr("Default domain:"), m_defaultSystemType);
     generalForm->addRow(m_snapToGrid);
     generalForm->addRow(m_showGrid);
@@ -128,6 +151,11 @@ void SettingsWindow::setFrom(const AppSettings& settings) {
     if (themeIndex >= 0) {
         m_theme->setCurrentIndex(themeIndex);
     }
+    if (m_accent->findData(settings.accent) < 0) {
+        // A colour typed into the settings file by hand: keep it rather than silently replacing it.
+        addAccentItem(m_accent, settings.accent.name(), settings.accent);
+    }
+    m_accent->setCurrentIndex(m_accent->findData(settings.accent));
     const int typeIndex = m_defaultSystemType->findData(static_cast<int>(settings.defaultSystemType));
     if (typeIndex >= 0) {
         m_defaultSystemType->setCurrentIndex(typeIndex);
@@ -142,6 +170,7 @@ void SettingsWindow::setFrom(const AppSettings& settings) {
 AppSettings SettingsWindow::settings() const {
     AppSettings s;
     s.theme = static_cast<AppTheme>(m_theme->currentData().toInt());
+    s.accent = m_accent->currentData().value<QColor>();
     s.defaultSystemType =
         static_cast<SystemType>(m_defaultSystemType->currentData().toInt());
     s.snapToGrid = m_snapToGrid->isChecked();

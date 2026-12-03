@@ -101,7 +101,7 @@ Use **File → Open / Save** (`Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`). Example graph
 
 - Default **domain** for new branches and node naming
 - Grid snap, spacing, visibility
-- Theme (system / light / dark)
+- Theme (system / light / dark) and accent colour (fixed presets; the Windows accent colour is never used)
 - Customizable keyboard shortcuts
 
 ## Curve tuning

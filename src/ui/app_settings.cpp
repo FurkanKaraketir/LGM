@@ -2,7 +2,9 @@
 
 #include "app_shortcuts.h"
 
+#include <QApplication>
 #include <QGuiApplication>
+#include <QPalette>
 #include <QSettings>
 #include <QStyleHints>
 
@@ -25,6 +27,10 @@ AppSettings AppSettings::load() {
     s.gridSpacing = settings.value("gridSpacing", 20).toInt();
     s.antialiasing = settings.value("antialiasing", true).toBool();
     s.theme = static_cast<AppTheme>(settings.value("theme", static_cast<int>(AppTheme::System)).toInt());
+    const QColor accent(settings.value("accent").toString());
+    if (accent.isValid()) {
+        s.accent = accent;
+    }
     settings.beginGroup("shortcuts");
     for (const ShortcutDef& def : AppShortcuts::defs()) {
         const QString id = QString::fromLatin1(def.id);
@@ -45,6 +51,7 @@ void AppSettings::save() const {
     settings.setValue("gridSpacing", gridSpacing);
     settings.setValue("antialiasing", antialiasing);
     settings.setValue("theme", static_cast<int>(theme));
+    settings.setValue("accent", accent.name());
     settings.beginGroup("shortcuts");
     settings.remove("");
     for (auto it = shortcutOverrides.constBegin(); it != shortcutOverrides.constEnd(); ++it) {
@@ -53,7 +60,7 @@ void AppSettings::save() const {
     settings.endGroup();
 }
 
-void applyAppTheme(AppTheme theme) {
+void applyAppTheme(AppTheme theme, const QColor& accent) {
     auto* hints = QGuiApplication::styleHints();
     switch (theme) {
     case AppTheme::System:
@@ -66,4 +73,14 @@ void applyAppTheme(AppTheme theme) {
         hints->setColorScheme(Qt::ColorScheme::Dark);
         break;
     }
+
+    // Pin the accent roles so the Windows accent colour never leaks in; only these roles are set,
+    // so the rest still follow the Light/Dark scheme.
+    QPalette palette;
+    for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive}) {
+        palette.setColor(group, QPalette::Highlight, accent);
+        palette.setColor(group, QPalette::Accent, accent);
+        palette.setColor(group, QPalette::HighlightedText, Qt::white);
+    }
+    QApplication::setPalette(palette);
 }

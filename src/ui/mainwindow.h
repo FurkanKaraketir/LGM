@@ -93,6 +93,7 @@ private:
     QComboBox* m_defaultSystemTypeCombo = nullptr;
     bool m_updatingDomainCombo = false;
     AppTheme m_theme = AppTheme::System;
+    QColor m_accent = ci::kSelectionColor;
     SettingsWindow* m_settingsWindow = nullptr;
     AnalyzeWindow* m_analyzePanel = nullptr;
     QString m_currentFilePath;
