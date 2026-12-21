@@ -234,7 +234,7 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
             &AnalyzeWindow::syncOutputVariablesFromList);
 
     auto* stateSpaceHint =
-        new QLabel(tr("Results appear in the State Space panel below."), stateSpaceGroup);
+        new QLabel(tr("Results appear in the State Space tab."), stateSpaceGroup);
     stateSpaceHint->setWordWrap(true);
     auto* stateSpaceLayout = new QVBoxLayout(stateSpaceGroup);
     stateSpaceLayout->addLayout(stateSpaceButtons);
@@ -242,13 +242,13 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     stateSpaceLayout->addWidget(m_outputVariablesList);
     stateSpaceLayout->addWidget(stateSpaceHint);
 
-    auto* layout = new QVBoxLayout(this);
+    // Side by side: the panel lives in the wide, short output dock under the canvas
+    auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(8, 8, 8, 8);
     layout->addWidget(normalTreeGroup);
     layout->addWidget(validTreesGroup);
     layout->addWidget(savedTreesGroup);
     layout->addWidget(stateSpaceGroup);
-    layout->addStretch();
 
     connect(m_scene, &GraphScene::graphChanged, this, &AnalyzeWindow::refreshNormalTreeSection);
     connect(m_scene, &GraphScene::graphChanged, this, &AnalyzeWindow::refreshValidTreesList);

@@ -16,7 +16,11 @@ const RawShortcutDef kRaw[] = {
     {"file.saveAs", QT_TR_NOOP("Save As"), "Ctrl+Shift+S"},
     {"file.quit", QT_TR_NOOP("Quit"), "Ctrl+Q"},
     {"edit.undo", QT_TR_NOOP("Undo"), "Ctrl+Z"},
+#ifdef Q_OS_MACOS
+    {"edit.redo", QT_TR_NOOP("Redo"), "Ctrl+Shift+Z"},  // Ctrl is Cmd on macOS
+#else
     {"edit.redo", QT_TR_NOOP("Redo"), "Ctrl+Y"},
+#endif
     {"edit.selectAll", QT_TR_NOOP("Select All"), "Ctrl+A"},
     {"edit.delete", QT_TR_NOOP("Delete"), "Del"},
     {"edit.flipBranch", QT_TR_NOOP("Flip Branch"), "F"},

@@ -185,7 +185,6 @@ void MainWindow::onObjectTreeSelectionChanged() {
     }
     m_blockSceneSelectionSync = false;
     updatePropertyPanel();
-    raisePropertyPanelForSelection();
 }
 
 void MainWindow::onPropertyTableItemChanged(QTableWidgetItem* item) {

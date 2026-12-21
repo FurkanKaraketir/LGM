@@ -7,7 +7,7 @@ Linear Graph Modeling is a CAD-style editor for drawing **linear graphs**: nodes
 | Action | Input |
 |--------|--------|
 | Pan view | Middle mouse drag, or **Space** + left drag |
-| Zoom | Mouse wheel |
+| Zoom | **Shift** + mouse wheel, **Ctrl++** / **Ctrl+-**, or the zoom control at the bottom right (**Fit** shows the whole graph) |
 | Select | **Select** tool, click or rubber-band drag |
 | Move node | Drag selected node |
 | Add node | **Add Node** tool, click empty canvas |
@@ -15,7 +15,7 @@ Linear Graph Modeling is a CAD-style editor for drawing **linear graphs**: nodes
 | Add two-port | **Add Two-Port** tool: click empty canvas (places four nodes and two port branches) |
 | Combine nodes | Select two nodes and press **M**, or drop one node onto another |
 | Delete selection | **Delete** or **Backspace** |
-| Undo / Redo | **Ctrl+Z** / **Ctrl+Y** |
+| Undo / Redo | **Ctrl+Z** / **Ctrl+Y** (macOS: **⌘Z** / **⇧⌘Z**) |
 
 Branches bow to the left of the directed edge (`from → to`). Multiple branches between the same pair spread perpendicular to the chord.
 
@@ -23,8 +23,8 @@ Branches bow to the left of the directed edge (`from → to`). Multiple branches
 
 1. Choose a **default domain** (mechanical, electrical, …) from the toolbar or **Settings**.
 2. Draw the graph with nodes, branches, and two-ports.
-3. Set element parameters in the **Properties** dock when a branch or two-port is selected.
-4. Open **Analyze** to find or pick a **normal tree**, then compute **state space**.
+3. Set element parameters in the **Properties** panel (right, under **Objects**) when a branch or two-port is selected.
+4. Click **Analyze** (top right of the toolbar) to open the Analyze tab under the canvas; find or pick a **normal tree**, then compute **state space**. Results open in the **State Space** tab next to it.
 
 ## Analysis
 
@@ -41,4 +41,4 @@ MATLAB and Simulink are registered trademarks of The MathWorks, Inc. See [mathwo
 
 ## Files
 
-Graphs are saved as `.lgm` JSON documents. Use **File → Open / Save** as usual; sample graphs are under **File → Examples**.
+Graphs are saved as `.lgm` JSON documents. Use **File → Open / Save** as usual; recently used files are under **File → Open Recent** and sample graphs under **File → Examples**. The window size and panel arrangement are remembered between sessions; **View → Reset Layout** restores the defaults.

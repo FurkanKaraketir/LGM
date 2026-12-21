@@ -33,6 +33,8 @@ void MainWindow::syncModeUi(GraphScene::Mode mode) {
     if (m_cancelManualTreeShortcut) {
         m_cancelManualTreeShortcut->setEnabled(manualTree);
     }
+    // The Select tool's Esc shortcut would make the cancel shortcut ambiguous, so neither fired
+    m_selectAction->setEnabled(!manualTree);
 
     switch (mode) {
 

@@ -81,17 +81,27 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(m_scene->undoStack(), &QUndoStack::indexChanged, this, &MainWindow::updateWindowTitle);
 
     updateWindowTitle();
-    resize(1200, 800);
 
     setDockNestingEnabled(true);
     // Side docks span full height; bottom output sits under the canvas only.
     setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
     setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
+    restoreWindowLayout();
+}
 
+void MainWindow::clearSelectionUi() {
+    m_blockSceneSelectionSync = true;
+    m_scene->clearSelection();
+    m_objectTree->clearSelection();
+    m_blockSceneSelectionSync = false;
+    updatePropertyPanel();
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
-    if (event->type() != QEvent::KeyPress) {
+    // Esc is also the Select tool's application shortcut: claim the override so a
+    // selection on the canvas is cleared first instead of the shortcut swallowing the key.
+    const bool shortcutOverride = event->type() == QEvent::ShortcutOverride;
+    if (!shortcutOverride && event->type() != QEvent::KeyPress) {
         return QMainWindow::eventFilter(watched, event);
     }
     if (watched != m_view && watched != m_view->viewport()) {
@@ -106,10 +116,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
         return QMainWindow::eventFilter(watched, event);
     }
 
-    m_blockSceneSelectionSync = true;
-    m_scene->clearSelection();
-    m_objectTree->clearSelection();
-    m_blockSceneSelectionSync = false;
-    updatePropertyPanel();
+    if (shortcutOverride) {
+        event->accept();
+        return true;
+    }
+    clearSelectionUi();
     return true;
 }

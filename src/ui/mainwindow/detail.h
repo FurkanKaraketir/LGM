@@ -23,10 +23,11 @@ class GraphView;
 
 namespace mw {
 
-constexpr int kPropertiesTab = 0;
-constexpr int kAnalyzeTab = 1;
-constexpr int kConsoleTab = 0;
-constexpr int kStateSpaceTab = 1;
+// Creation order only: tabs are movable, so look tabs up by their PanelTab data afterwards
+constexpr int kPropertiesTab = 0;  // side panel
+constexpr int kAnalyzeTab = 0;     // output panel
+constexpr int kStateSpaceTab = 1;  // output panel
+constexpr int kConsoleTab = 2;     // output panel
 
 enum class PanelTab { Properties, Analyze, Console, StateSpace };
 

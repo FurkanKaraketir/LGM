@@ -37,9 +37,11 @@ void GraphView::goHome() {
     if (bounds.isEmpty()) {
         resetTransform();
         centerOn(0, 0);
+        emit zoomChanged(transform().m11());
         return;
     }
     fitInView(bounds.marginsAdded(QMarginsF(80, 80, 80, 80)), Qt::KeepAspectRatio);
+    emit zoomChanged(transform().m11());
 }
 
 void GraphView::zoomBy(qreal factor, const QPoint& anchor) {
@@ -55,6 +57,11 @@ void GraphView::zoomBy(qreal factor, const QPoint& anchor) {
     QGraphicsView::scale(factor, factor);
     const QPointF delta = mapToScene(center) - sceneAnchor;
     translate(delta.x(), delta.y());
+    emit zoomChanged(transform().m11());
+}
+
+void GraphView::setZoom(qreal scale) {
+    zoomBy(scale / transform().m11(), {});
 }
 
 void GraphView::zoomIn() {

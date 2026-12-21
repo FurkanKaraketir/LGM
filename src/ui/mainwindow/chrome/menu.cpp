@@ -17,6 +17,7 @@
 #include <QApplication>
 #include <QDate>
 #include <QDir>
+#include <QDockWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -35,6 +36,8 @@ void MainWindow::buildMenuBar() {
     auto* openAction = fileMenu->addAction(themedIcon("document-open", QStyle::SP_DirIcon), tr("&Open..."));
     openAction->setObjectName(QStringLiteral("file.open"));
     connect(openAction, &QAction::triggered, this, &MainWindow::fileOpen);
+    m_recentFilesMenu = fileMenu->addMenu(tr("Open &Recent"));
+    rebuildRecentFilesMenu();
     auto* examplesMenu = fileMenu->addMenu(tr("E&xamples"));
     const QDir exampleDir(examplesDir());
     for (const QString& fileName :
@@ -56,6 +59,7 @@ void MainWindow::buildMenuBar() {
 
     auto* exitAction = fileMenu->addAction(themedIcon("application-exit", QStyle::SP_DialogCloseButton), tr("E&xit"));
     exitAction->setObjectName(QStringLiteral("file.quit"));
+    exitAction->setMenuRole(QAction::QuitRole);
     connect(exitAction, &QAction::triggered, this, &QMainWindow::close);
 
     auto* editMenu = menuBar()->addMenu(tr("&Edit"));
@@ -63,6 +67,7 @@ void MainWindow::buildMenuBar() {
     editMenu->addAction(m_redoAction);
     editMenu->addSeparator();
     auto* settingsAction = editMenu->addAction(tr("&Settings..."));
+    settingsAction->setMenuRole(QAction::PreferencesRole);
     connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettingsWindow);
     editMenu->addSeparator();
     m_flipBranchAction = editMenu->addAction(tr("Flip &Branch"));
@@ -123,17 +128,30 @@ void MainWindow::buildMenuBar() {
 
     auto* clearSelectionAction = editMenu->addAction(tr("Clear Selection"));
     clearSelectionAction->setObjectName(QStringLiteral("edit.clearSelection"));
-    connect(clearSelectionAction, &QAction::triggered, this, [this]() {
-        m_blockSceneSelectionSync = true;
-        m_scene->clearSelection();
-        m_objectTree->clearSelection();
-        m_blockSceneSelectionSync = false;
-        updatePropertyPanel();
-    });
+    connect(clearSelectionAction, &QAction::triggered, this, &MainWindow::clearSelectionUi);
 
     auto* viewMenu = menuBar()->addMenu(tr("&View"));
 
+    m_fitViewAction = viewMenu->addAction(themedIcon("zoom-fit-best", QStyle::SP_DirHomeIcon),
+                                          tr("&Fit to View"));
+    m_fitViewAction->setObjectName(QStringLiteral("view.home"));
+    m_fitViewAction->setShortcutContext(Qt::ApplicationShortcut);
+    connect(m_fitViewAction, &QAction::triggered, m_view, &GraphView::goHome);
+
+    m_zoomInAction = viewMenu->addAction(themedIcon("zoom-in", QStyle::SP_ArrowUp), tr("Zoom &In"));
+    m_zoomInAction->setObjectName(QStringLiteral("view.zoomIn"));
+    m_zoomInAction->setShortcutContext(Qt::ApplicationShortcut);
+    connect(m_zoomInAction, &QAction::triggered, m_view, &GraphView::zoomIn);
+
+    m_zoomOutAction = viewMenu->addAction(themedIcon("zoom-out", QStyle::SP_ArrowDown), tr("Zoom &Out"));
+    m_zoomOutAction->setObjectName(QStringLiteral("view.zoomOut"));
+    m_zoomOutAction->setShortcutContext(Qt::ApplicationShortcut);
+    connect(m_zoomOutAction, &QAction::triggered, m_view, &GraphView::zoomOut);
+
+    viewMenu->addSeparator();
+
     auto* toolbarAction = viewMenu->addAction(tr("&Toolbar"));
+    toolbarAction->setObjectName(QStringLiteral("view.toolbar"));
     toolbarAction->setCheckable(true);
     toolbarAction->setChecked(true);
     connect(toolbarAction, &QAction::toggled, this, [this](bool checked) {
@@ -157,6 +175,7 @@ void MainWindow::buildMenuBar() {
     });
 
     auto* objectListAction = viewMenu->addAction(tr("&Objects"));
+    objectListAction->setObjectName(QStringLiteral("view.objectList"));
     objectListAction->setCheckable(true);
     objectListAction->setChecked(true);
     connect(objectListAction, &QAction::toggled, this, [this](bool checked) {
@@ -205,23 +224,14 @@ void MainWindow::buildMenuBar() {
     viewMenu->addSeparator();
     auto* resetLayoutAction = viewMenu->addAction(tr("&Reset Layout"));
     connect(resetLayoutAction, &QAction::triggered, this, [this]() {
-        removeDockWidget(m_sidePanelDock);
-        removeDockWidget(m_objectListDock);
-        addDockWidget(Qt::LeftDockWidgetArea, m_objectListDock);
-        addDockWidget(Qt::RightDockWidgetArea, m_sidePanelDock);
-        removeDockWidget(m_outputDock);
-        addDockWidget(Qt::BottomDockWidgetArea, m_outputDock);
-
-        m_objectListDock->show();
-
-        m_sidePanelTabs->tabBar()->setTabVisible(kPropertiesTab, true);
-        m_sidePanelTabs->tabBar()->setTabVisible(kAnalyzeTab, false);
-        m_sidePanelTabs->setCurrentIndex(kPropertiesTab);
-        m_sidePanelDock->show();
-
-        m_outputTabs->tabBar()->setTabVisible(kConsoleTab, false);
-        m_outputTabs->tabBar()->setTabVisible(kStateSpaceTab, false);
-        m_outputDock->hide();
+        for (QDockWidget* dock : {m_objectListDock, m_sidePanelDock, m_outputDock}) {
+            dock->setFloating(false);
+            removeDockWidget(dock);
+        }
+        placeDefaultDocks();
+        if (auto* tb = findChild<QToolBar*>("mainToolBar")) {
+            tb->show();
+        }
         syncPanelMenuActions();
     });
 
@@ -265,6 +275,7 @@ void MainWindow::buildMenuBar() {
                 statusMessage += QStringLiteral(" ") + all.message;
             }
             statusBar()->showMessage(statusMessage, 10000);
+            showPanelTab(PanelTab::Analyze);  // the tree list lives there; the status bar alone is easy to miss
             updatePropertyPanel();
             return;
         }
@@ -332,6 +343,7 @@ void MainWindow::buildMenuBar() {
     });
 
     auto* aboutAction = helpMenu->addAction(themedIcon("help-about", QStyle::SP_MessageBoxInformation), tr("&About"));
+    aboutAction->setMenuRole(QAction::AboutRole);
 
     connect(aboutAction, &QAction::triggered, this, [this]() {
         QMessageBox::about(

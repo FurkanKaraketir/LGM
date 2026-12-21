@@ -50,10 +50,15 @@ Deleting a two-port captures a full **TwoPortSnapshot** (attachment nodes, both 
 
 ## Docks and panels
 
+Default arrangement: **Objects** above **Properties** on the right, full height; the **Output** dock under the canvas holds the **Analyze**, **State Space** and **Console** tabs. Window geometry, dock state and open tabs are saved in `QSettings` on close (`window/*`, versioned by `kWindowLayoutVersion` in `panel_tabs.cpp`); **View → Reset Layout** restores the defaults.
+
 - **Objects** — grouped tree of two-ports, nodes, and branches with icons; rename items inline; double-click to center the canvas.
 - **Properties** — branch/two-port name, element constant, A/T/D type, active source flag, bow offset.
 - **Analyze** — normal tree and state-space actions (see [analysis.md](analysis.md)).
 - **State Space** — rendered state and output equations (`ẋ = Ax + Bu`, `y = Cx + Du` when outputs are selected) after a successful derivation.
+- **Console** — application log output.
+
+The status bar shows the current tool's hint on the left (temporarily replaced by analysis messages) and the zoom level with a **Fit** button on the right.
 
 ## Document format (`.lgm`)
 

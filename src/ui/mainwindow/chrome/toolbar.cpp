@@ -10,6 +10,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QUndoStack>
+#include <QWidget>
 
 using namespace mw;
 
@@ -18,8 +19,8 @@ void MainWindow::buildToolbar() {
     toolbar->setObjectName("mainToolBar");
     toolbar->setMovable(false);
     toolbar->setFloatable(false);
-    toolbar->setIconSize({24, 24});
-    toolbar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    toolbar->setIconSize({20, 20});
+    toolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     // No palette() in stylesheets — values freeze at parse time and break theme switches
     toolbar->setStyleSheet("QToolBar#mainToolBar { spacing: 4px; padding: 4px; }");
 
@@ -62,45 +63,23 @@ void MainWindow::buildToolbar() {
 
     toolbar->addSeparator();
 
-    auto* homeAction =
-        toolbar->addAction(themedIcon("go-home", QStyle::SP_DirHomeIcon), tr("Home"));
-    homeAction->setObjectName(QStringLiteral("view.home"));
-    homeAction->setShortcutContext(Qt::ApplicationShortcut);
-    homeAction->setToolTip(tr("Center view on the graph"));
-    connect(homeAction, &QAction::triggered, m_view, &GraphView::goHome);
-
-    auto* zoomInAction =
-        toolbar->addAction(themedIcon("zoom-in", QStyle::SP_ArrowUp), tr("Zoom In"));
-    zoomInAction->setObjectName(QStringLiteral("view.zoomIn"));
-    zoomInAction->setShortcutContext(Qt::ApplicationShortcut);
-    zoomInAction->setToolTip(tr("Zoom in (Shift+scroll)"));
-    connect(zoomInAction, &QAction::triggered, m_view, &GraphView::zoomIn);
-
-    auto* zoomOutAction =
-        toolbar->addAction(themedIcon("zoom-out", QStyle::SP_ArrowDown), tr("Zoom Out"));
-    zoomOutAction->setObjectName(QStringLiteral("view.zoomOut"));
-    zoomOutAction->setShortcutContext(Qt::ApplicationShortcut);
-    zoomOutAction->setToolTip(tr("Zoom out (Shift+scroll)"));
-    connect(zoomOutAction, &QAction::triggered, m_view, &GraphView::zoomOut);
-
-    toolbar->addSeparator();
-
     toolbar->addAction(m_undoAction);
     toolbar->addAction(m_redoAction);
 
-    toolbar->addSeparator();
+    // Spacer pushes Analyze to the right edge
+    auto* spacer = new QWidget(toolbar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    toolbar->addWidget(spacer);
     m_analyzeAction = toolbar->addAction(ToolIcons::analyze(), tr("Analyze"));
     m_analyzeAction->setObjectName(QStringLiteral("tool.analyze"));
     m_analyzeAction->setShortcutContext(Qt::ApplicationShortcut);
     m_analyzeAction->setToolTip(tr("Open analyze panel"));
     connect(m_analyzeAction, &QAction::triggered, this, &MainWindow::showAnalyzeWindow);
-
-    m_consoleAction = toolbar->addAction(themedIcon("utilities-terminal", QStyle::SP_ComputerIcon),
-                                         tr("Console"));
-    m_consoleAction->setObjectName(QStringLiteral("tool.console"));
-    m_consoleAction->setShortcutContext(Qt::ApplicationShortcut);
-    m_consoleAction->setToolTip(tr("Show Qt log output"));
-    connect(m_consoleAction, &QAction::triggered, this, &MainWindow::showConsoleWindow);
+    if (QWidget* analyzeButton = toolbar->widgetForAction(m_analyzeAction)) {
+        QFont font = analyzeButton->font();
+        font.setBold(true);
+        analyzeButton->setFont(font);
+    }
     connect(m_scene->undoStack(), &QUndoStack::canUndoChanged, m_undoAction, &QAction::setEnabled);
     connect(m_scene->undoStack(), &QUndoStack::canRedoChanged, m_redoAction, &QAction::setEnabled);
     connect(m_scene->undoStack(), &QUndoStack::undoTextChanged, this, [this](const QString& text) {

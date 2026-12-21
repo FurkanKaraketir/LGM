@@ -11,6 +11,8 @@ class QActionGroup;
 class QShortcut;
 class QComboBox;
 class QDockWidget;
+class QMenu;
+class QToolButton;
 class QTabWidget;
 class QListWidget;
 class QListWidgetItem;
@@ -55,12 +57,14 @@ private:
     void applyShortcuts(const AppSettings& settings);
     void showSettingsWindow();
     void showAnalyzeWindow();
-    void raisePropertyPanelForSelection();
-    void showConsoleWindow();
     void showPanelTab(mw::PanelTab tab);
     void hidePanelTab(mw::PanelTab tab);
     bool isPanelTabVisible(mw::PanelTab tab) const;
     void syncPanelMenuActions();
+    void placeDefaultDocks();
+    void restoreWindowLayout();
+    void saveWindowLayout() const;
+    void clearSelectionUi();
     void refreshChromeTheme();
     void refreshToolIcons();
     void updateWindowTitle();
@@ -73,6 +77,9 @@ private:
     bool fileSaveAs();
     bool writeDocument(const QString& path);
     bool isExampleFilePath(const QString& path) const;
+    void addRecentFile(const QString& path);
+    void queueRecentFilesMenuRebuild();
+    void rebuildRecentFilesMenu();
 
     GraphScene* m_scene = nullptr;
     GraphView* m_view = nullptr;
@@ -82,7 +89,11 @@ private:
     QAction* m_addBranchAction = nullptr;
     QAction* m_addTwoPortAction = nullptr;
     QAction* m_analyzeAction = nullptr;
-    QAction* m_consoleAction = nullptr;
+    QAction* m_fitViewAction = nullptr;
+    QAction* m_zoomInAction = nullptr;
+    QAction* m_zoomOutAction = nullptr;
+    QMenu* m_recentFilesMenu = nullptr;
+    QToolButton* m_zoomButton = nullptr;
     QAction* m_deleteAction = nullptr;
     QAction* m_undoAction = nullptr;
     QAction* m_redoAction = nullptr;

@@ -15,6 +15,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
@@ -24,15 +25,43 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTextEdit>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
 using namespace mw;
 
 void MainWindow::buildStatusBar() {
+    // Not permanent: temporary messages (analysis results) replace the hint and get the full width
     auto* hint = new QLabel(modeStatusText(GraphScene::Mode::Select), this);
     hint->setContentsMargins(8, 0, 8, 0);
-    statusBar()->addPermanentWidget(hint, 1);
+    statusBar()->addWidget(hint, 1);
+
+    m_zoomButton = new QToolButton(this);
+    m_zoomButton->setText(QStringLiteral("100%"));
+    m_zoomButton->setToolTip(tr("Zoom level"));
+    m_zoomButton->setPopupMode(QToolButton::InstantPopup);
+    m_zoomButton->setAutoRaise(true);
+    auto* zoomMenu = new QMenu(m_zoomButton);
+    for (const int percent : {50, 75, 100, 150, 200}) {
+        connect(zoomMenu->addAction(QStringLiteral("%1%").arg(percent)), &QAction::triggered, m_view,
+                [this, percent]() { m_view->setZoom(percent / 100.0); });
+    }
+    zoomMenu->addSeparator();
+    zoomMenu->addAction(m_zoomInAction);
+    zoomMenu->addAction(m_zoomOutAction);
+    m_zoomButton->setMenu(zoomMenu);
+    statusBar()->addPermanentWidget(m_zoomButton);
+    connect(m_view, &GraphView::zoomChanged, m_zoomButton, [this](qreal scale) {
+        m_zoomButton->setText(QStringLiteral("%1%").arg(qRound(scale * 100)));
+    });
+
+    auto* fitButton = new QToolButton(this);
+    fitButton->setText(tr("Fit"));
+    fitButton->setToolTip(tr("Fit the graph in the view"));
+    fitButton->setAutoRaise(true);
+    connect(fitButton, &QToolButton::clicked, m_fitViewAction, &QAction::trigger);
+    statusBar()->addPermanentWidget(fitButton);
 
     connect(m_scene, &GraphScene::modeChanged, this, [hint](GraphScene::Mode mode) {
         hint->setText(modeStatusText(mode));
@@ -40,7 +69,7 @@ void MainWindow::buildStatusBar() {
 }
 
 void MainWindow::buildDockPanels() {
-    m_sidePanelDock = new QDockWidget(tr("Panels"), this);
+    m_sidePanelDock = new QDockWidget(tr("Properties"), this);
     m_sidePanelDock->setObjectName(QStringLiteral("sidePanelDock"));
     m_sidePanelDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_sidePanelDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable);
@@ -50,6 +79,7 @@ void MainWindow::buildDockPanels() {
     m_sidePanelTabs->setDocumentMode(true);
     m_sidePanelTabs->setTabsClosable(true);
     m_sidePanelTabs->setMovable(true);
+    m_sidePanelTabs->setTabBarAutoHide(true);  // a single tab needs no tab bar
 
     auto* propertyPanel = new QWidget(m_sidePanelTabs);
     auto* propertyLayout = new QVBoxLayout(propertyPanel);
@@ -66,15 +96,7 @@ void MainWindow::buildDockPanels() {
     m_sidePanelTabs->addTab(propertyPanel, tr("Properties"));
     m_sidePanelTabs->tabBar()->setTabData(kPropertiesTab, static_cast<int>(PanelTab::Properties));
 
-    m_analyzePanel = new AnalyzeWindow(m_scene, m_view, m_sidePanelTabs);
-    m_analyzePanel->setRefreshCallback([this]() { updatePropertyPanel(); });
-    connect(m_analyzePanel, &AnalyzeWindow::stateSpaceComputed, this, &MainWindow::updateStateSpacePanel);
-    m_sidePanelTabs->addTab(m_analyzePanel, tr("Analyze"));
-    m_sidePanelTabs->tabBar()->setTabData(kAnalyzeTab, static_cast<int>(PanelTab::Analyze));
-    m_sidePanelTabs->tabBar()->setTabVisible(kAnalyzeTab, false);
-
     m_sidePanelDock->setWidget(m_sidePanelTabs);
-    addDockWidget(Qt::RightDockWidgetArea, m_sidePanelDock);
 
     connect(m_sidePanelTabs, &QTabWidget::tabCloseRequested, this, [this](int index) {
         const auto tab = static_cast<PanelTab>(m_sidePanelTabs->tabBar()->tabData(index).toInt());
@@ -100,7 +122,6 @@ void MainWindow::buildDockPanels() {
     m_objectTree->setRootIsDecorated(true);
 
     m_objectListDock->setWidget(m_objectTree);
-    addDockWidget(Qt::LeftDockWidgetArea, m_objectListDock);
 
     m_outputDock = new QDockWidget(tr("Output"), this);
     m_outputDock->setObjectName(QStringLiteral("outputDock"));
@@ -114,6 +135,32 @@ void MainWindow::buildDockPanels() {
     m_outputTabs->setTabsClosable(true);
     m_outputTabs->setMovable(true);
 
+    // Tab order must match kAnalyzeTab, kStateSpaceTab, kConsoleTab
+    auto* analyzeScroll = new QScrollArea(m_outputTabs);
+    analyzeScroll->setWidgetResizable(true);
+    analyzeScroll->setFrameShape(QFrame::NoFrame);
+    m_analyzePanel = new AnalyzeWindow(m_scene, m_view, analyzeScroll);
+    m_analyzePanel->setRefreshCallback([this]() { updatePropertyPanel(); });
+    connect(m_analyzePanel, &AnalyzeWindow::stateSpaceComputed, this, &MainWindow::updateStateSpacePanel);
+    analyzeScroll->setWidget(m_analyzePanel);
+    m_outputTabs->addTab(analyzeScroll, tr("Analyze"));
+    m_outputTabs->tabBar()->setTabData(kAnalyzeTab, static_cast<int>(PanelTab::Analyze));
+    m_outputTabs->tabBar()->setTabVisible(kAnalyzeTab, false);
+
+    auto* stateSpaceScroll = new QScrollArea(m_outputTabs);
+    stateSpaceScroll->setWidgetResizable(false);
+    stateSpaceScroll->setFrameShape(QFrame::NoFrame);
+    stateSpaceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    stateSpaceScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_stateSpaceScrollContent = new QWidget(stateSpaceScroll);
+    m_stateSpaceScrollContent->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
+    m_stateSpaceLayout = new QVBoxLayout(m_stateSpaceScrollContent);
+    m_stateSpaceLayout->setContentsMargins(8, 8, 8, 8);
+    m_stateSpaceLayout->setSpacing(4);
+    stateSpaceScroll->setWidget(m_stateSpaceScrollContent);
+    m_outputTabs->addTab(stateSpaceScroll, tr("State Space"));
+    m_outputTabs->tabBar()->setTabData(kStateSpaceTab, static_cast<int>(PanelTab::StateSpace));
+    m_outputTabs->tabBar()->setTabVisible(kStateSpaceTab, false);
     auto* consolePanel = new QWidget(m_outputTabs);
     auto* consoleLayout = new QVBoxLayout(consolePanel);
     consoleLayout->setContentsMargins(4, 4, 4, 4);
@@ -149,23 +196,11 @@ void MainWindow::buildDockPanels() {
     m_outputTabs->addTab(consolePanel, tr("Console"));
     m_outputTabs->tabBar()->setTabData(kConsoleTab, static_cast<int>(PanelTab::Console));
     m_outputTabs->tabBar()->setTabVisible(kConsoleTab, false);
-    auto* stateSpaceScroll = new QScrollArea(m_outputTabs);
-    stateSpaceScroll->setWidgetResizable(false);
-    stateSpaceScroll->setFrameShape(QFrame::NoFrame);
-    stateSpaceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    stateSpaceScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_stateSpaceScrollContent = new QWidget(stateSpaceScroll);
-    m_stateSpaceScrollContent->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
-    m_stateSpaceLayout = new QVBoxLayout(m_stateSpaceScrollContent);
-    m_stateSpaceLayout->setContentsMargins(8, 8, 8, 8);
-    m_stateSpaceLayout->setSpacing(4);
-    stateSpaceScroll->setWidget(m_stateSpaceScrollContent);
-    m_outputTabs->addTab(stateSpaceScroll, tr("State Space"));
-    m_outputTabs->tabBar()->setTabData(kStateSpaceTab, static_cast<int>(PanelTab::StateSpace));
-    m_outputTabs->tabBar()->setTabVisible(kStateSpaceTab, false);
     m_outputDock->setWidget(m_outputTabs);
-    addDockWidget(Qt::BottomDockWidgetArea, m_outputDock);
-    m_outputDock->hide();
+    placeDefaultDocks();
+    for (QDockWidget* dock : {m_objectListDock, m_sidePanelDock, m_outputDock}) {
+        connect(dock, &QDockWidget::visibilityChanged, this, &MainWindow::syncPanelMenuActions);
+    }
 
     connect(m_outputTabs, &QTabWidget::tabCloseRequested, this, [this](int index) {
         const auto tab = static_cast<PanelTab>(m_outputTabs->tabBar()->tabData(index).toInt());
@@ -263,7 +298,6 @@ void MainWindow::buildDockPanels() {
     connect(m_scene, &GraphScene::graphChanged, this, &MainWindow::updateStateSpacePanel);
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::syncObjectTreeSelection);
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::updatePropertyPanel);
-    connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::raisePropertyPanelForSelection);
     connect(m_scene, &QGraphicsScene::selectionChanged, this, &MainWindow::updateFlipBranchAction);
     connect(m_objectTree, &QTreeWidget::itemSelectionChanged, this, &MainWindow::onObjectTreeSelectionChanged);
     connect(m_objectTree, &QTreeWidget::itemChanged, this, &MainWindow::onObjectTreeItemChanged);

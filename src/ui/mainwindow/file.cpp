@@ -9,15 +9,26 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QMenu>
 #include <QMessageBox>
+#include <QSaveFile>
+#include <QSettings>
 
 using namespace mw;
+
+namespace {
+
+constexpr int kMaxRecentFiles = 8;
+const char* const kRecentFilesKey = "recentFiles";
+
+}  // namespace
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (!confirmDiscardChanges()) {
         event->ignore();
         return;
     }
+    saveWindowLayout();
     event->accept();
 }
 
@@ -101,6 +112,9 @@ bool MainWindow::loadDocumentFromPath(const QString& path, bool fromExamplesMenu
 
     m_currentFilePath = path;
     m_isExampleDocument = fromExamplesMenu || isExampleFilePath(path);
+    if (!m_isExampleDocument) {
+        addRecentFile(path);
+    }
     m_scene->undoStack()->setClean();
     syncDefaultSystemTypeCombo(m_scene->defaultSystemType());
     updateWindowTitle();
@@ -155,21 +169,75 @@ bool MainWindow::fileSaveAs() {
     }
     m_currentFilePath = path;
     m_isExampleDocument = false;
+    addRecentFile(path);
     updateWindowTitle();
     return true;
 }
 
 bool MainWindow::writeDocument(const QString& path) {
-    QFile file(path);
+    // QSaveFile writes to a temporary file and renames on commit, so a failed save keeps the old file intact
+    QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         QMessageBox::warning(this, tr("Save Failed"), tr("Could not write %1.").arg(path));
         return false;
     }
-    if (file.write(m_scene->documentToJson()) == -1) {
+    if (file.write(m_scene->documentToJson()) == -1 || !file.commit()) {
         QMessageBox::warning(this, tr("Save Failed"), tr("Could not write %1.").arg(path));
         return false;
     }
     m_scene->undoStack()->setClean();
     updateWindowTitle();
     return true;
+}
+
+void MainWindow::addRecentFile(const QString& path) {
+    const QString absolute = QFileInfo(path).absoluteFilePath();
+    QSettings settings;
+    QStringList files = settings.value(kRecentFilesKey).toStringList();
+    files.removeAll(absolute);
+    files.prepend(absolute);
+    while (files.size() > kMaxRecentFiles) {
+        files.removeLast();
+    }
+    settings.setValue(kRecentFilesKey, files);
+    queueRecentFilesMenuRebuild();
+}
+
+void MainWindow::queueRecentFilesMenuRebuild() {
+    // Queued: the triggering action lives in the menu that the rebuild clears
+    QMetaObject::invokeMethod(this, &MainWindow::rebuildRecentFilesMenu, Qt::QueuedConnection);
+}
+
+void MainWindow::rebuildRecentFilesMenu() {
+    if (!m_recentFilesMenu) {
+        return;
+    }
+    m_recentFilesMenu->clear();
+    const QStringList files = QSettings().value(kRecentFilesKey).toStringList();
+    for (const QString& path : files) {
+        auto* action = m_recentFilesMenu->addAction(QFileInfo(path).fileName());
+        action->setToolTip(QDir::toNativeSeparators(path));
+        action->setStatusTip(QDir::toNativeSeparators(path));
+        connect(action, &QAction::triggered, this, [this, path]() {
+            if (!confirmDiscardChanges()) {
+                return;
+            }
+            if (!loadDocumentFromPath(path)) {
+                QSettings settings;
+                QStringList remaining = settings.value(kRecentFilesKey).toStringList();
+                remaining.removeAll(path);
+                settings.setValue(kRecentFilesKey, remaining);
+                queueRecentFilesMenuRebuild();
+            }
+        });
+    }
+    if (!files.isEmpty()) {
+        m_recentFilesMenu->addSeparator();
+        auto* clearAction = m_recentFilesMenu->addAction(tr("Clear Recent Files"));
+        connect(clearAction, &QAction::triggered, this, [this]() {
+            QSettings().remove(kRecentFilesKey);
+            queueRecentFilesMenuRebuild();
+        });
+    }
+    m_recentFilesMenu->setEnabled(!files.isEmpty());
 }

@@ -447,6 +447,8 @@ private:
 };
 
 class GraphView : public QGraphicsView {
+    Q_OBJECT
+
 public:
     explicit GraphView(GraphScene* scene, QWidget* parent = nullptr);
 
@@ -454,6 +456,10 @@ public:
     void goHome();
     void zoomIn();
     void zoomOut();
+    void setZoom(qreal scale);
+
+signals:
+    void zoomChanged(qreal scale);
 
 protected:
     void wheelEvent(QWheelEvent* event) override;

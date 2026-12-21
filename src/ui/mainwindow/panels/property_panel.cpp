@@ -6,6 +6,7 @@
 #include "elemental_equation.h"
 #include "normal_tree.h"
 
+#include <QApplication>
 #include <QComboBox>
 #include <QGraphicsItem>
 #include <QHBoxLayout>
@@ -20,6 +21,19 @@ void MainWindow::updatePropertyPanel() {
     if (m_clearingDocument) {
         return;
     }
+    // Rebuilding deletes the cell editors; remember which row had focus so Enter/Tab keep working
+    int focusRow = -1;
+    void* const previousTarget = m_propertyTargetPtr;
+    if (QWidget* focus = QApplication::focusWidget()) {
+        for (int row = 0; row < m_propertyTable->rowCount(); ++row) {
+            QWidget* cell = m_propertyTable->cellWidget(row, 1);
+            if (cell && (cell == focus || cell->isAncestorOf(focus))) {
+                focusRow = row;
+                break;
+            }
+        }
+    }
+
     m_updatingPropertyPanel = true;
     m_propertyTable->setRowCount(0);
     m_propertyTargetPtr = nullptr;
@@ -232,7 +246,6 @@ void MainWindow::updatePropertyPanel() {
             if (TwoPortItem* twoPort = m_scene->twoPortFor(branch);
                 twoPort && GraphScene::isInternalTwoPortBranch(twoPort, branch)) {
                 addRow(tr("Parent"), twoPort->name());
-                addRow(tr("Through variable"), lg::branchThroughSymbol(*branch));
                 addRow(tr("Element"), tr("T-type (port branch)"));
                 addRow(tr("Elemental equation"), branch->elementalEquationText());
                 addRow(tr("Two-port equations"), twoPort->elementalEquationText());
@@ -383,11 +396,18 @@ void MainWindow::updatePropertyPanel() {
                                                             : tr("Gyrator modulus (GY)");
             const int modulusRow = addLabelRow(modulusLabel);
             auto* modulusEdit = new QLineEdit(twoPort->modulus(), m_propertyTable);
+            modulusEdit->setPlaceholderText(tr("e.g. n, r1/r2 (empty = 1)"));
             connect(modulusEdit, &QLineEdit::editingFinished, this, [this, twoPort, modulusEdit]() {
                 if (m_updatingPropertyPanel) {
                     return;
                 }
-                m_scene->pushSetTwoPortModulus(twoPort, modulusEdit->text());
+                const QString modulus = modulusEdit->text().trimmed();
+                SymEngine::RCP<const SymEngine::Basic> parsed;
+                if (!modulus.isEmpty() && !lg::parseElementConstant(modulus, parsed)) {
+                    modulusEdit->setText(twoPort->modulus());
+                    return;
+                }
+                m_scene->pushSetTwoPortModulus(twoPort, modulus);
                 updatePropertyPanel();
             });
             m_propertyTable->setCellWidget(modulusRow, 1, modulusEdit);
@@ -408,12 +428,18 @@ void MainWindow::updatePropertyPanel() {
         }
         }
     } else if (m_objectTree->topLevelItemCount() == 0) {
-        addRow(tr("Type"), tr("Graph Scene"));
-        addRow(tr("Zoom"), QString::number(m_view->transform().m11(), 'f', 2));
-        addRow(tr("Grid"), tr("Enabled"));
+        addRow(tr("Graph"), tr("Empty — pick Node, Branch or Two-Port to start"));
     } else {
         addRow(tr("Selection"), tr("Nothing selected"));
     }
     m_updatingPropertyPanel = false;
     updateFlipBranchAction();
+
+    if (focusRow >= 0 && focusRow < m_propertyTable->rowCount() && m_propertyTargetPtr
+        && m_propertyTargetPtr == previousTarget) {
+        if (QWidget* cell = m_propertyTable->cellWidget(focusRow, 1);
+            cell && cell->focusPolicy() != Qt::NoFocus) {
+            cell->setFocus(Qt::TabFocusReason);
+        }
+    }
 }
