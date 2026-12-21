@@ -76,7 +76,10 @@ int main(int argc, char* argv[]) {
     app.setApplicationName(QStringLiteral("LGM"));
     app.setApplicationVersion(QStringLiteral(LGM_VERSION));
     app.setOrganizationName("LGM");
+#ifndef Q_OS_MACOS
+    // On macOS the bundle's app_logo.icns is the Dock icon; setWindowIcon would replace it at runtime
     app.setWindowIcon(QIcon(":/app_logo.ico"));
+#endif
 
     const AppSettings startupSettings = AppSettings::load();
     applyAppTheme(startupSettings.theme, startupSettings.accent);
