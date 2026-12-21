@@ -1,17 +1,21 @@
-// Renders the macOS app icon (src/assets/app_logo.icns) from the LGM logo, redrawn as vectors on the
-// macOS icon grid: 1024 canvas, 824 squircle body, drop shadow. Windows/Linux keep app_logo.ico/.png.
-// Usage: swift scripts/make-macos-icon.swift <output.iconset>   then   iconutil -c icns <output.iconset>
+// Renders the LGM app icons from one vector drawing of the logo.
+// macOS: squircle on the macOS icon grid (1024 canvas, 824 body, drop shadow) -> app_logo.icns.
+// Windows/Linux: the same artwork in a full square with a frame -> app_logo.ico / app_logo.png.
+// Usage: swift scripts/make-app-icons.swift <out.iconset> <square-png-dir>
+//        iconutil -c icns <out.iconset> -o src/assets/app_logo.icns
+//        python3 scripts/make-ico.py <square-png-dir> src/assets/app_logo.ico
+//        cp <square-png-dir>/256.png src/assets/app_logo.png
 import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-// Logo geometry in the original 256 px artwork, mapped into the 824 px body.
-func map(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-    // 80% of the body, centred, so the nodes clear the rounded corners
-    let scale: CGFloat = 824 * 0.8 / 248
-    let inset: CGFloat = 100 + 824 * 0.1
-    return CGPoint(x: inset + (x - 4) * scale, y: inset + (y - 4) * scale)
+// Logo geometry in the original 256 px artwork, mapped into 80% of the body (centred) so the
+// nodes clear the rounded corners.
+func map(_ x: CGFloat, _ y: CGFloat, into body: CGRect) -> CGPoint {
+    let scale = body.width * 0.8 / 248
+    return CGPoint(x: body.minX + body.width * 0.1 + (x - 4) * scale,
+                   y: body.minY + body.width * 0.1 + (y - 4) * scale)
 }
 
 func cubic(_ p0: CGPoint, _ p1: CGPoint, _ p2: CGPoint, _ p3: CGPoint, _ t: CGFloat) -> (CGPoint, CGPoint) {
@@ -42,7 +46,7 @@ func squircle(in rect: CGRect) -> CGPath {
     return path
 }
 
-func render(size: Int) -> CGImage {
+func render(size: Int, square: Bool) -> CGImage {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
                         space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -50,11 +54,17 @@ func render(size: Int) -> CGImage {
     ctx.scaleBy(x: k, y: -k)  // flip so the drawing uses top-left coordinates like the artwork
     ctx.translateBy(x: 0, y: -1024)
 
-    let body = squircle(in: CGRect(x: 100, y: 100, width: 824, height: 824))
+    let bodyRect = square ? CGRect(x: 0, y: 0, width: 1024, height: 1024)
+                          : CGRect(x: 100, y: 100, width: 824, height: 824)
+    let body = square ? CGPath(rect: bodyRect, transform: nil) : squircle(in: bodyRect)
+    let u = bodyRect.width / 824  // stroke widths and sizes are tuned for the 824 px macOS body
+    func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { map(x, y, into: bodyRect) }
     ctx.saveGState()
     // Shadow offset and blur are in device space: scale them with the icon size
-    ctx.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k,
-                  color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.3))
+    if !square {
+        ctx.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k,
+                      color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.3))
+    }
     ctx.addPath(body)
     ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
     ctx.fillPath()
@@ -67,13 +77,19 @@ func render(size: Int) -> CGImage {
                               colors: [CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1),
                                        CGColor(srgbRed: 0.93, green: 0.93, blue: 0.95, alpha: 1)] as CFArray,
                               locations: [0, 1])!
-    ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
+    ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: bodyRect.minY),
+                           end: CGPoint(x: 512, y: bodyRect.maxY), options: [])
 
     let ink = CGColor(srgbRed: 0.11, green: 0.11, blue: 0.12, alpha: 1)
-    let line: CGFloat = 22
-    let nodeA = map(44, 40), nodeB = map(210, 216)
-    let radius: CGFloat = 40
-    let p0 = map(46, 52), p1 = map(48, 112), p2 = map(96, 176), p3 = map(199, 211)
+    let line: CGFloat = 22 * u
+    if square {  // the square icons keep the original frame
+        ctx.setStrokeColor(ink)
+        ctx.setLineWidth(line)
+        ctx.stroke(bodyRect.insetBy(dx: line / 2, dy: line / 2))
+    }
+    let nodeA = at(44, 40), nodeB = at(210, 216)
+    let radius: CGFloat = 40 * u
+    let p0 = at(46, 52), p1 = at(48, 112), p2 = at(96, 176), p3 = at(199, 211)
 
     ctx.setStrokeColor(ink)
     ctx.setLineWidth(line)
@@ -86,7 +102,7 @@ func render(size: Int) -> CGImage {
     let length = hypot(tangent.x, tangent.y)
     let d = CGPoint(x: tangent.x / length, y: tangent.y / length)
     let nrm = CGPoint(x: -d.y, y: d.x)
-    let head: CGFloat = 86, half: CGFloat = 40
+    let head: CGFloat = 86 * u, half: CGFloat = 40 * u
     let point = CGPoint(x: tip.x + d.x * head / 2, y: tip.y + d.y * head / 2)
     let back = CGPoint(x: tip.x - d.x * head / 2, y: tip.y - d.y * head / 2)
     ctx.setFillColor(ink)
@@ -106,14 +122,23 @@ func render(size: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-let out = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+func write(_ image: CGImage, to url: URL) {
+    let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(dest, image, nil)
+    precondition(CGImageDestinationFinalize(dest), "could not write \(url.path)")
+}
+
+let iconset = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+let squareDir = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+for dir in [iconset, squareDir] {
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+}
 for base in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let name = scale == 1 ? "icon_\(base)x\(base).png" : "icon_\(base)x\(base)@2x.png"
-        let dest = CGImageDestinationCreateWithURL(out.appendingPathComponent(name) as CFURL,
-                                                   UTType.png.identifier as CFString, 1, nil)!
-        CGImageDestinationAddImage(dest, render(size: base * scale), nil)
-        precondition(CGImageDestinationFinalize(dest), "could not write \(name)")
+        write(render(size: base * scale, square: false), to: iconset.appendingPathComponent(name))
     }
+}
+for size in [16, 24, 32, 48, 64, 128, 256] {
+    write(render(size: size, square: true), to: squareDir.appendingPathComponent("\(size).png"))
 }
