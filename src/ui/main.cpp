@@ -95,7 +95,7 @@ int main(int argc, char* argv[]) {
     }
 
     MainWindow window;
-    window.showMaximized();
+    window.show();  // restoreWindowLayout() maximizes on first run, else restores the saved geometry
     QTimer::singleShot(0, &window, [&window]() { checkForUpdates(&window, true, true); });
 
     const QString openPath = openPathFromArgs(app.arguments().mid(1));

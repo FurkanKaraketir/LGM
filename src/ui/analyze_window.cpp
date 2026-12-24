@@ -120,7 +120,7 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     connect(selectBtn, &QPushButton::clicked, this, &AnalyzeWindow::runSelectNormalTree);
     connect(clearBtn, &QPushButton::clicked, this, &AnalyzeWindow::runClearNormalTree);
 
-    auto* normalTreeButtons = new QHBoxLayout;
+    auto* normalTreeButtons = new QVBoxLayout;  // stacked: keeps this column narrow
     normalTreeButtons->addWidget(findBtn);
     normalTreeButtons->addWidget(selectBtn);
     normalTreeButtons->addWidget(clearBtn);
@@ -161,6 +161,7 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     normalTreeLayout->addLayout(normalTreeButtons);
     normalTreeLayout->addWidget(m_normalTreeStatus);
     normalTreeLayout->addWidget(m_manualTreePanel);
+    normalTreeLayout->addStretch();
 
     auto* validTreesGroup = new QGroupBox(tr("Valid Normal Trees"), this);
     m_validTreesList = new QListWidget(validTreesGroup);
@@ -211,7 +212,7 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     connect(m_exportMatlabBtn, &QPushButton::clicked, this, [this]() {
         lg::exportStateSpaceMatlabScript(this, m_scene->lastStateSpaceResult());
     });
-    auto* stateSpaceButtons = new QVBoxLayout;
+    auto* stateSpaceButtons = new QHBoxLayout;
     stateSpaceButtons->addWidget(computeBtn);
     stateSpaceButtons->addWidget(m_exportMatlabBtn);
 
@@ -223,10 +224,10 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
             [this]() { setAllOutputVariablesChecked(true); });
     connect(clearAllOutputsBtn, &QPushButton::clicked, this,
             [this]() { setAllOutputVariablesChecked(false); });
-    auto* outputHeader = new QHBoxLayout;
-    outputHeader->addWidget(outputsLabel, 1);
+    auto* outputHeader = new QHBoxLayout;  // the label gets its own row above, so it never wraps
     outputHeader->addWidget(selectAllOutputsBtn);
     outputHeader->addWidget(clearAllOutputsBtn);
+    outputHeader->addStretch();
 
     m_outputVariablesList = new QListWidget(stateSpaceGroup);
     m_outputVariablesList->setSelectionMode(QAbstractItemView::NoSelection);
@@ -238,6 +239,7 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     stateSpaceHint->setWordWrap(true);
     auto* stateSpaceLayout = new QVBoxLayout(stateSpaceGroup);
     stateSpaceLayout->addLayout(stateSpaceButtons);
+    stateSpaceLayout->addWidget(outputsLabel);
     stateSpaceLayout->addLayout(outputHeader);
     stateSpaceLayout->addWidget(m_outputVariablesList);
     stateSpaceLayout->addWidget(stateSpaceHint);
@@ -245,10 +247,10 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     // Side by side: the panel lives in the wide, short output dock under the canvas
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(8, 8, 8, 8);
-    layout->addWidget(normalTreeGroup);
-    layout->addWidget(validTreesGroup);
-    layout->addWidget(savedTreesGroup);
-    layout->addWidget(stateSpaceGroup);
+    layout->addWidget(normalTreeGroup, 2);
+    layout->addWidget(validTreesGroup, 2);
+    layout->addWidget(savedTreesGroup, 2);
+    layout->addWidget(stateSpaceGroup, 3);
 
     connect(m_scene, &GraphScene::graphChanged, this, &AnalyzeWindow::refreshNormalTreeSection);
     connect(m_scene, &GraphScene::graphChanged, this, &AnalyzeWindow::refreshValidTreesList);

@@ -125,6 +125,7 @@ private:
     bool m_clearingDocument = false;
     void* m_propertyTargetPtr = nullptr;
     int m_propertyTargetKind = -1;
+    int m_outputDockHeight = 0;
     QShortcut* m_applyManualTreeReturnShortcut = nullptr;
     QShortcut* m_applyManualTreeEnterShortcut = nullptr;
     QShortcut* m_cancelManualTreeShortcut = nullptr;

@@ -73,8 +73,14 @@ void MainWindow::showPanelTab(PanelTab tab) {
     assert(index < tabs->count());
     tabs->tabBar()->setTabVisible(index, true);
     tabs->setCurrentIndex(index);
+    const bool wasHidden = dock->isHidden();
     dock->show();
     dock->raise();
+    if (wasHidden && dock == m_outputDock && !dock->isFloating()) {
+        // Without this the dock opens at the Analyze panel's size hint and takes over half the window
+        const int dockHeight = m_outputDockHeight > 0 ? m_outputDockHeight : qMax(220, height() * 30 / 100);
+        resizeDocks({m_outputDock}, {dockHeight}, Qt::Vertical);
+    }
     syncPanelMenuActions();
 }
 
@@ -88,6 +94,9 @@ void MainWindow::hidePanelTab(PanelTab tab) {
     tabs->tabBar()->setTabVisible(index, false);
     switchFromClosedTab(tabs, index);
     if (!anyVisibleTab(tabs)) {
+        if (dock == m_outputDock && dock->isVisible() && !dock->isFloating()) {
+            m_outputDockHeight = dock->height();  // reopen at the height the user left it
+        }
         dock->hide();
     }
     syncPanelMenuActions();
@@ -135,13 +144,13 @@ void MainWindow::placeDefaultDocks() {
     for (const PanelTab tab : {PanelTab::Analyze, PanelTab::StateSpace, PanelTab::Console}) {
         hidePanelTab(tab);
     }
-    resizeDocks({m_objectListDock, m_sidePanelDock}, {200, 400}, Qt::Vertical);
+    resizeDocks({m_objectListDock, m_sidePanelDock}, {1, 1}, Qt::Vertical);  // equal halves
     resizeDocks({m_sidePanelDock}, {320}, Qt::Horizontal);
 }
 
 namespace {
 
-constexpr int kWindowLayoutVersion = 2;  // bump when the dock arrangement changes
+constexpr int kWindowLayoutVersion = 3;  // bump when the dock arrangement changes
 const PanelTab kAllPanelTabs[] = {PanelTab::Properties, PanelTab::Analyze, PanelTab::StateSpace,
                                   PanelTab::Console};
 
@@ -152,7 +161,8 @@ void MainWindow::restoreWindowLayout() {
     settings.beginGroup(QStringLiteral("window"));
     if (!restoreGeometry(settings.value(QStringLiteral("geometry")).toByteArray())) {
         const QScreen* screen = this->screen();
-        resize(screen ? screen->availableGeometry().size() * 0.8 : QSize(1200, 800));
+        resize(screen ? screen->availableGeometry().size() * 0.8 : QSize(1200, 800));  // size when un-maximized
+        setWindowState(windowState() | Qt::WindowMaximized);
     }
     if (settings.value(QStringLiteral("layoutVersion")).toInt() != kWindowLayoutVersion) {
         return;  // first run or older arrangement: keep the defaults from placeDefaultDocks

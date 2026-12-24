@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QSaveFile>
 #include <QSettings>
+#include <QTimer>
 
 using namespace mw;
 
@@ -121,6 +122,13 @@ bool MainWindow::loadDocumentFromPath(const QString& path, bool fromExamplesMenu
     updateObjectList();
     updatePropertyPanel();
     updateStateSpacePanel();
+    // After the window has laid out: fit the whole graph, but never enlarge a small one past 100%
+    QTimer::singleShot(0, m_view, [view = m_view]() {
+        view->goHome();
+        if (view->transform().m11() > 1.0) {
+            view->setZoom(1.0);
+        }
+    });
     return true;
 }
 
