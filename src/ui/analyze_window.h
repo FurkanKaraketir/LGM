@@ -27,6 +27,9 @@ public:
     explicit AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent = nullptr);
 
     void setRefreshCallback(std::function<void()> callback) { m_refreshCallback = std::move(callback); }
+    // Word-wrapped labels make the layout height-for-width, and QScrollArea then sizes the panel to that
+    // height instead of the dock's; -1 makes it fall back to the minimum size and fill the dock.
+    int heightForWidth(int) const override { return -1; }
 
 signals:
     void stateSpaceComputed();

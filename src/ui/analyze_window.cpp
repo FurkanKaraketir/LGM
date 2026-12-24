@@ -224,10 +224,10 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
             [this]() { setAllOutputVariablesChecked(true); });
     connect(clearAllOutputsBtn, &QPushButton::clicked, this,
             [this]() { setAllOutputVariablesChecked(false); });
-    auto* outputHeader = new QHBoxLayout;  // the label gets its own row above, so it never wraps
+    auto* outputHeader = new QHBoxLayout;
+    outputHeader->addWidget(outputsLabel, 1);
     outputHeader->addWidget(selectAllOutputsBtn);
     outputHeader->addWidget(clearAllOutputsBtn);
-    outputHeader->addStretch();
 
     m_outputVariablesList = new QListWidget(stateSpaceGroup);
     m_outputVariablesList->setSelectionMode(QAbstractItemView::NoSelection);
@@ -239,7 +239,6 @@ AnalyzeWindow::AnalyzeWindow(GraphScene* scene, GraphView* view, QWidget* parent
     stateSpaceHint->setWordWrap(true);
     auto* stateSpaceLayout = new QVBoxLayout(stateSpaceGroup);
     stateSpaceLayout->addLayout(stateSpaceButtons);
-    stateSpaceLayout->addWidget(outputsLabel);
     stateSpaceLayout->addLayout(outputHeader);
     stateSpaceLayout->addWidget(m_outputVariablesList);
     stateSpaceLayout->addWidget(stateSpaceHint);

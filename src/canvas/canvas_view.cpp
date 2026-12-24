@@ -4,6 +4,7 @@
 
 GraphView::GraphView(GraphScene* scene, QWidget* parent) : QGraphicsView(scene, parent) {
     setFocusPolicy(Qt::StrongFocus);
+    setResizeAnchor(QGraphicsView::AnchorViewCenter);  // docks opening or closing keep the graph centred
     setToolMode(GraphScene::Mode::Select);
 }
 

@@ -78,7 +78,7 @@ void MainWindow::showPanelTab(PanelTab tab) {
     dock->raise();
     if (wasHidden && dock == m_outputDock && !dock->isFloating()) {
         // Without this the dock opens at the Analyze panel's size hint and takes over half the window
-        const int dockHeight = m_outputDockHeight > 0 ? m_outputDockHeight : qMax(220, height() * 30 / 100);
+        const int dockHeight = m_outputDockHeight > 0 ? m_outputDockHeight : qMax(260, height() * 35 / 100);
         resizeDocks({m_outputDock}, {dockHeight}, Qt::Vertical);
     }
     syncPanelMenuActions();
