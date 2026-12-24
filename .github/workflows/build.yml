@@ -165,7 +165,9 @@ jobs:
 
       - name: Test
         if: matrix.name == 'linux'
-        run: ctest --test-dir build --output-on-failure
+        run: |
+          ctest --test-dir build --output-on-failure
+          python3 tests/make_appcast_test.py
 
       - name: Package
         shell: pwsh
@@ -215,10 +217,21 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+
+      - name: Sign updates and write the update feeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body > notes.md
+          gh api markdown -F text=@notes.md > notes.html
+          python3 scripts/make-appcast.py "${GITHUB_REF_NAME#v}" dist notes.html
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -230,3 +243,4 @@ jobs:
             dist/**/LGM-*-macos-*.dmg
             dist/**/LGM-*-macos-*-portable.zip
             dist/**/LGM-*-linux-x86_64.AppImage
+            dist/appcast-*.xml

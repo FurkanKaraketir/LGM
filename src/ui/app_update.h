@@ -1,7 +1,11 @@
 #pragma once
 
-class QWidget;
+class MainWindow;
 
-// ponytail: GitHub API check only; opens release page for manual download.
-// respectDeferrals: skip ignored / remind-later versions (startup check only).
-void checkForUpdates(QWidget* parent, bool silentWhenCurrent = false, bool respectDeferrals = false);
+// Installed copies update in place through Sparkle (macOS) or WinSparkle (Windows).
+// The portable Windows zip and Linux get a notice that links to the GitHub release page.
+// atStartup: stay quiet unless there is an update the user has not skipped or postponed.
+void checkForUpdates(MainWindow* window, bool atStartup = false);
+
+// False when this copy has no native updater.
+bool checkWithNativeUpdater(MainWindow* window, bool atStartup);

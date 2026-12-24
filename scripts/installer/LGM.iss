@@ -58,6 +58,8 @@ Name: "{autodesktop}\LGM"; Filename: "{app}\LGM.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\LGM.exe"; Description: "{cm:LaunchProgram,LGM}"; Flags: nowait postinstall skipifsilent
+; The in-app updater runs setup with /SILENT: reopen LGM afterwards.
+Filename: "{app}\LGM.exe"; Flags: nowait runasoriginaluser skipifnotsilent
 
 [Messages]
 LicenseLabel3=You must accept the GNU General Public License v3.0 to install LGM.

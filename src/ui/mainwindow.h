@@ -31,6 +31,8 @@ class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     void openDocument(const QString& path);
+    bool confirmDiscardChanges();
+    void saveWindowLayout() const;
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -63,12 +65,10 @@ private:
     void syncPanelMenuActions();
     void placeDefaultDocks();
     void restoreWindowLayout();
-    void saveWindowLayout() const;
     void clearSelectionUi();
     void refreshChromeTheme();
     void refreshToolIcons();
     void updateWindowTitle();
-    bool confirmDiscardChanges();
     void fileNew();
     void fileOpen();
     void fileOpenExample(const QString& path);

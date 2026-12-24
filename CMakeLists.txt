@@ -49,6 +49,23 @@ FetchContent_MakeAvailable(jkqtplotter)
 
 option(LGM_MACOS_BUNDLE "Build LGM as a macOS .app bundle (for release packaging)" OFF)
 
+# In-app updates: prebuilt Sparkle (macOS bundle) and WinSparkle (Windows). Both verify downloads with this
+# EdDSA key; the private half signs releases (docs/releases.md). Never change it: installed copies trust only this one.
+set(LGM_UPDATE_PUBLIC_KEY "@@PUBKEY@@")
+set(LGM_UPDATE_FEED_BASE "https://github.com/FurkanKaraketir/LGM/releases/latest/download")
+if(APPLE AND LGM_MACOS_BUNDLE)
+    enable_language(OBJCXX)
+    FetchContent_Declare(sparkle
+        URL https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-2.11.1.tar.xz
+        URL_HASH SHA256=d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98)
+    FetchContent_MakeAvailable(sparkle)
+elseif(WIN32)
+    FetchContent_Declare(winsparkle
+        URL https://github.com/vslavik/winsparkle/releases/download/v0.9.4/WinSparkle-0.9.4.zip
+        URL_HASH SHA256=6037df37fc263bd1650a1c4949681a9d40ffe991d01f35892a406cb5d103c976)
+    FetchContent_MakeAvailable(winsparkle)
+endif()
+
 add_executable(LGM WIN32
     src/ui/main.cpp
     src/canvas/canvas.h
@@ -145,19 +162,43 @@ target_compile_definitions(LGM PRIVATE
 
 if(WIN32)
     target_sources(LGM PRIVATE src/assets/app.rc)
+
+    set(_winsparkle_root "${winsparkle_SOURCE_DIR}/WinSparkle-0.9.4")
+    target_include_directories(LGM PRIVATE "${_winsparkle_root}/include")
+    target_link_libraries(LGM PRIVATE "${_winsparkle_root}/x64/Release/WinSparkle.lib")
+    target_compile_definitions(LGM PRIVATE
+        "LGM_UPDATE_PUBLIC_KEY=\"${LGM_UPDATE_PUBLIC_KEY}\""
+        "LGM_UPDATE_FEED_URL=\"${LGM_UPDATE_FEED_BASE}/appcast-windows.xml\"")
+    add_custom_command(TARGET LGM POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${_winsparkle_root}/x64/Release/WinSparkle.dll" "$<TARGET_FILE_DIR:LGM>"
+        COMMENT "Copying WinSparkle")
 endif()
 
 if(APPLE AND LGM_MACOS_BUNDLE)
     target_sources(LGM PRIVATE src/assets/app_logo.icns)
     set_source_files_properties(src/assets/app_logo.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set(LGM_UPDATE_FEED_URL "${LGM_UPDATE_FEED_BASE}/appcast-macos-${CMAKE_SYSTEM_PROCESSOR}.xml")
     set_target_properties(LGM PROPERTIES
         MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/src/assets/Info.plist.in"
         MACOSX_BUNDLE_ICON_FILE app_logo.icns
         MACOSX_BUNDLE_BUNDLE_NAME "LGM"
         MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.furkankaraketir.lgm"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     )
+
+    target_sources(LGM PRIVATE src/ui/app_update_mac.mm)
+    set_source_files_properties(src/ui/app_update_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_compile_definitions(LGM PRIVATE LGM_SPARKLE)
+    target_compile_options(LGM PRIVATE "-F${sparkle_SOURCE_DIR}")
+    target_link_options(LGM PRIVATE
+        "-F${sparkle_SOURCE_DIR}" -framework Sparkle "-Wl,-rpath,@executable_path/../Frameworks")
+    add_custom_command(TARGET LGM POST_BUILD
+        COMMAND ditto "${sparkle_SOURCE_DIR}/Sparkle.framework"
+            "$<TARGET_BUNDLE_DIR:LGM>/Contents/Frameworks/Sparkle.framework"
+        COMMENT "Copying Sparkle")
 endif()
 
 function(lgm_deploy_qt target)

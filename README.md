@@ -78,7 +78,7 @@ Tagged releases (`v0.5.1` is the latest) are built for Windows, macOS, and Linux
 | Linux (glibc 2.35+: Ubuntu 22.04, Debian 12 or newer) | `LGM-x.y.z-linux-x86_64.AppImage` | — |
 
 - Maintainer guide: [docs/releases.md](docs/releases.md)
-- In-app: **Help → Check for Updates**
+- In-app: LGM checks at launch and from **Help → Check for Updates**. On macOS and installed Windows copies it downloads and installs the update itself (0.6.0 and later); the portable Windows zip and Linux link to the release page.
 
 ## Quick workflow
 

@@ -15,7 +15,7 @@ A Qt6 desktop editor for **MIT-style linear graphs**: draw nodes, directed branc
 | macOS 13+ (Intel) | `LGM-x.y.z-macos-x86_64.dmg` | `LGM-x.y.z-macos-x86_64-portable.zip` |
 | Linux (glibc 2.35+: Ubuntu 22.04, Debian 12 or newer) | `LGM-x.y.z-linux-x86_64.AppImage` | — |
 
-All builds are on [GitHub Releases](https://github.com/FurkanKaraketir/LGM/releases). In-app: **Help → Check for Updates**.
+All builds are on [GitHub Releases](https://github.com/FurkanKaraketir/LGM/releases). In-app: **Help → Check for Updates** (from 0.6.0, macOS and installed Windows copies update themselves).
 
 ## Start here
 

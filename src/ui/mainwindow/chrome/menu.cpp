@@ -339,7 +339,7 @@ void MainWindow::buildMenuBar() {
     auto* checkUpdatesAction =
         helpMenu->addAction(tr("Check for &Updates..."));
     connect(checkUpdatesAction, &QAction::triggered, this, [this]() {
-        checkForUpdates(this, false);
+        checkForUpdates(this);
     });
 
     auto* aboutAction = helpMenu->addAction(themedIcon("help-about", QStyle::SP_MessageBoxInformation), tr("&About"));
