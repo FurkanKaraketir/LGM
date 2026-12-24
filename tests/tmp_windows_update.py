@@ -35,19 +35,26 @@ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms
 $A=[System.Windows.Automation.AutomationElement]
 $c=New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty,%d)
 $n=0
-foreach($i in 1..40){
+foreach($i in 1..60){
+ if($i -in 5,20){
+  $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$bm=New-Object System.Drawing.Bitmap $r.Width,$r.Height
+  [System.Drawing.Graphics]::FromImage($bm).CopyFromScreen(0,0,0,0,$bm.Size);$bm.Save("$pwd\update-test\at$i.png")
+  foreach($w in $A::RootElement.FindAll('Children',[System.Windows.Automation.Condition]::TrueCondition)){
+   Write-Output ("window: "+$w.Current.ProcessId+" "+$w.Current.ClassName+" / "+$w.Current.Name)
+   if($w.Current.ProcessId -eq %d){foreach($e in $w.FindAll('Descendants',[System.Windows.Automation.Condition]::TrueCondition)){
+    if($e.Current.ClassName -match 'Button|wx|32770'){Write-Output ("   "+$e.Current.ControlType.ProgrammaticName+" "+$e.Current.ClassName+" / "+$e.Current.Name)}}}}}
  foreach($w in $A::RootElement.FindAll('Children',$c)){
   $b=New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
   foreach($e in $w.FindAll('Descendants',$b)){
    if($e.Current.Name -match 'Install' -and $e.Current.IsEnabled){
     $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$bm=New-Object System.Drawing.Bitmap $r.Width,$r.Height
-    [System.Drawing.Graphics]::FromImage($bm).CopyFromScreen(0,0,0,0,$bm.Size);$n++;$bm.Save("update-test\step$n.png")
+    [System.Drawing.Graphics]::FromImage($bm).CopyFromScreen(0,0,0,0,$bm.Size);$n++;$bm.Save("$pwd\update-test\step$n.png")
     Write-Output ("click: "+$w.Current.Name+" / "+$e.Current.Name)
     try{$e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()}catch{Write-Output "$_"}
    }}}
  if(-not (Get-Process -Id %d -ErrorAction SilentlyContinue)){Write-Output 'old copy exited';break}
  Start-Sleep 1}
-''' % (app.pid, app.pid)
+''' % (app.pid, app.pid, app.pid)
 r = sp.run(["powershell", "-NoProfile", "-Command", PS], capture_output=True, text=True, cwd=R); print(r.stdout, r.stderr)
 for _ in range(60):
     if app.poll() is not None and pids(): break
