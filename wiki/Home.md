@@ -6,7 +6,7 @@ A Qt6 desktop editor for **MIT-style linear graphs**: draw nodes, directed branc
 
 ## Download
 
-**Latest:** [v0.5.0](https://github.com/FurkanKaraketir/LGM/releases/tag/v0.5.0)
+**Latest:** [v0.5.1](https://github.com/FurkanKaraketir/LGM/releases/tag/v0.5.1)
 
 | Platform | Installer | Portable |
 |----------|-----------|----------|
