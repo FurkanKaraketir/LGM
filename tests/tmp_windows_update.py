@@ -35,6 +35,7 @@ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms
 $A=[System.Windows.Automation.AutomationElement]
 $c=New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty,%d)
 $n=0
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);'
 foreach($i in 1..60){
  if($i -in 5,20){
   $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$bm=New-Object System.Drawing.Bitmap $r.Width,$r.Height
@@ -44,13 +45,13 @@ foreach($i in 1..60){
    if($w.Current.ProcessId -eq %d){foreach($e in $w.FindAll('Descendants',[System.Windows.Automation.Condition]::TrueCondition)){
     if($e.Current.ClassName -match 'Button|wx|32770'){Write-Output ("   "+$e.Current.ControlType.ProgrammaticName+" "+$e.Current.ClassName+" / "+$e.Current.Name)}}}}}
  foreach($w in $A::RootElement.FindAll('Children',$c)){
-  $b=New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+  $b=New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty,'Button')
   foreach($e in $w.FindAll('Descendants',$b)){
    if($e.Current.Name -match 'Install' -and $e.Current.IsEnabled){
     $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$bm=New-Object System.Drawing.Bitmap $r.Width,$r.Height
     [System.Drawing.Graphics]::FromImage($bm).CopyFromScreen(0,0,0,0,$bm.Size);$n++;$bm.Save("$pwd\update-test\step$n.png")
     Write-Output ("click: "+$w.Current.Name+" / "+$e.Current.Name)
-    try{$e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()}catch{Write-Output "$_"}
+    [void][W.U]::PostMessage([IntPtr]$e.Current.NativeWindowHandle,0xF5,[IntPtr]::Zero,[IntPtr]::Zero)
    }}}
  if(-not (Get-Process -Id %d -ErrorAction SilentlyContinue)){Write-Output 'old copy exited';break}
  Start-Sleep 1}
