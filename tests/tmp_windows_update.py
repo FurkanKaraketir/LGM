@@ -3,6 +3,10 @@ from pathlib import Path
 R = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("m", R / "scripts/make-appcast.py")
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+_openssl = m.openssl
+def openssl(key, *a):  # native Windows openssl has no /dev/stdin
+    (R / "tmp.pem").write_bytes(key); return _openssl(key, *[str(R / "tmp.pem") if x == "/dev/stdin" else x for x in a])
+m.openssl = openssl
 C, K, O = R / "CMakeLists.txt", R / "tmp.key", R / "update-test"
 if sys.argv[1] == "prepare":
     s = base64.b64encode(os.urandom(32)).decode(); K.write_text(s)
