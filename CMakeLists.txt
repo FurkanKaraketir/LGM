@@ -51,7 +51,7 @@ option(LGM_MACOS_BUNDLE "Build LGM as a macOS .app bundle (for release packaging
 
 # In-app updates: prebuilt Sparkle (macOS bundle) and WinSparkle (Windows). Both verify downloads with this
 # EdDSA key; the private half signs releases (docs/releases.md). Never change it: installed copies trust only this one.
-set(LGM_UPDATE_PUBLIC_KEY "@@PUBKEY@@")
+set(LGM_UPDATE_PUBLIC_KEY "LkDM9YiBcNlc1pcXcYSugPl5YcfjEyEEUh/9XS9HdG8=")
 set(LGM_UPDATE_FEED_BASE "https://github.com/FurkanKaraketir/LGM/releases/latest/download")
 if(APPLE AND LGM_MACOS_BUNDLE)
     enable_language(OBJCXX)
