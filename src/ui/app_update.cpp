@@ -1,5 +1,7 @@
 #include "app_update.h"
 
+#include "mainwindow.h"
+
 #include <QApplication>
 #include <QDesktopServices>
 #include <QJsonDocument>
@@ -15,6 +17,12 @@
 #include <QVersionNumber>
 
 #include <cassert>
+
+#ifdef Q_OS_WIN
+#include <QCoreApplication>
+#include <QFileInfo>
+#include <winsparkle.h>
+#endif
 
 namespace {
 
@@ -39,16 +47,66 @@ void setIgnoredUpdateVersion(const QString& tag) {
     QSettings().setValue(QStringLiteral("update/ignoredVersion"), tag);
 }
 
-bool shouldSkipDeferred(const QString& tag, bool respectDeferrals) {
-    if (!respectDeferrals) {
-        return false;
-    }
+bool isDeferred(const QString& tag) {
     return tag == ignoredUpdateVersion() || tag == s_remindLaterVersion;
 }
 
+#ifdef Q_OS_WIN
+MainWindow* s_window = nullptr;
+
+// WinSparkle runs these on its own thread.
+int __cdecl canShutdown() {
+    bool ok = false;
+    QMetaObject::invokeMethod(s_window, []() { return s_window->confirmDiscardChanges(); },
+                              Qt::BlockingQueuedConnection, &ok);
+    return ok;
+}
+
+void __cdecl shutDown() {
+    // exit() rather than close(): canShutdown() already asked about unsaved changes.
+    QMetaObject::invokeMethod(s_window, []() {
+        s_window->saveWindowLayout();
+        QCoreApplication::exit();
+    });
+}
+#endif
+
 } // namespace
 
-void checkForUpdates(QWidget* parent, bool silentWhenCurrent, bool respectDeferrals) {
+#if defined(Q_OS_WIN)
+bool checkWithNativeUpdater(MainWindow* window, bool atStartup) {
+    // Only the installer leaves its uninstaller next to LGM.exe; the portable zip can't be updated by it.
+    if (!QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/unins000.exe"))) {
+        return false;
+    }
+    if (!s_window) {
+        s_window = window;
+        win_sparkle_set_app_details(L"LGM", L"LGM", QStringLiteral(LGM_VERSION).toStdWString().c_str());
+        win_sparkle_set_appcast_url(LGM_UPDATE_FEED_URL);
+        win_sparkle_set_eddsa_public_key(LGM_UPDATE_PUBLIC_KEY);
+        win_sparkle_set_automatic_check_for_updates(0); // LGM checks at every launch itself
+        win_sparkle_set_can_shutdown_callback(canShutdown);
+        win_sparkle_set_shutdown_request_callback(shutDown);
+        win_sparkle_init();
+        QObject::connect(qApp, &QCoreApplication::aboutToQuit, []() { win_sparkle_cleanup(); });
+    }
+    if (atStartup) {
+        win_sparkle_check_update_without_ui();
+    } else {
+        win_sparkle_check_update_with_ui();
+    }
+    return true;
+}
+#elif !defined(LGM_SPARKLE)
+bool checkWithNativeUpdater(MainWindow*, bool) {
+    return false;
+}
+#endif
+
+void checkForUpdates(MainWindow* parent, bool atStartup) {
+    if (checkWithNativeUpdater(parent, atStartup)) {
+        return;
+    }
     auto* network = new QNetworkAccessManager(parent);
     const QUrl url(QStringLiteral("https://api.github.com/repos/%1/releases/latest")
                        .arg(QStringLiteral(LGM_GITHUB_REPO)));
@@ -58,12 +116,12 @@ void checkForUpdates(QWidget* parent, bool silentWhenCurrent, bool respectDeferr
 
     QNetworkReply* reply = network->get(request);
     QObject::connect(reply, &QNetworkReply::finished, parent,
-                     [parent, reply, network, silentWhenCurrent, respectDeferrals]() {
+                     [parent, reply, network, atStartup]() {
                          reply->deleteLater();
                          network->deleteLater();
 
-                         const auto warn = [parent, silentWhenCurrent](const QString& text) {
-                             if (!silentWhenCurrent) {
+                         const auto warn = [parent, atStartup](const QString& text) {
+                             if (!atStartup) {
                                  QMessageBox::warning(parent, QObject::tr("Check for Updates"), text);
                              }
                          };
@@ -88,7 +146,7 @@ void checkForUpdates(QWidget* parent, bool silentWhenCurrent, bool respectDeferr
                              QVersionNumber::fromString(QApplication::applicationVersion());
 
                          if (latest <= current) {
-                             if (!silentWhenCurrent) {
+                             if (!atStartup) {
                                  QMessageBox::information(
                                      parent, QObject::tr("Check for Updates"),
                                      QObject::tr("You have the latest version (%1).")
@@ -97,7 +155,7 @@ void checkForUpdates(QWidget* parent, bool silentWhenCurrent, bool respectDeferr
                              return;
                          }
 
-                         if (shouldSkipDeferred(tag, respectDeferrals)) {
+                         if (atStartup && isDeferred(tag)) {
                              return;
                          }
 

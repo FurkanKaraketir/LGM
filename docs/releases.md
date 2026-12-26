@@ -35,7 +35,7 @@ The app reads its version from CMake via the `LGM_VERSION` compile definition (s
    git push origin v0.2.0
    ```
 
-4. The [Build workflow](../.github/workflows/build.yml) builds and packages all platforms with Qt **6.11.0** (same as local dev); for a `v*` tag it then publishes the GitHub Release with generated notes and the seven artifacts below. Every push to `master` and every pull request runs the same build (tests on Linux) and keeps the packages as workflow artifacts versioned `0.0.0-ci`. CI installs Qt via [aqt](https://github.com/miurahr/aqtinstall) from `master` because the released aqt 3.3.0 does not yet support Qt 6.11’s repository layout.
+4. The [Build workflow](../.github/workflows/build.yml) builds and packages all platforms with Qt **6.11.0** (same as local dev); for a `v*` tag it then signs the updates and publishes the GitHub Release with generated notes, the seven artifacts above and the three update feeds (`appcast-*.xml`). Every push to `master` and every pull request runs the same build (tests on Linux) and keeps the packages as workflow artifacts versioned `0.0.0-ci`. CI installs Qt via [aqt](https://github.com/miurahr/aqtinstall) from `master` because the released aqt 3.3.0 does not yet support Qt 6.11’s repository layout.
 
 ## Local packaging
 
@@ -67,9 +67,23 @@ Installer sources:
 
 ## Updates in the app
 
-**Help → Check for Updates** queries the GitHub API for the latest release and opens the release page if a newer version exists. Users download the platform installer and install manually.
+LGM checks for an update at every launch and from **Help → Check for Updates**.
 
-To upgrade later: [WinSparkle](https://winsparkle.org/) (Windows), [Sparkle](https://sparkle-project.org/) (macOS), or AppImage zsync (Linux).
+| Copy | Updater | What it does |
+|------|---------|--------------|
+| macOS | [Sparkle](https://sparkle-project.org/) | Installs `…-portable.zip` over the app and relaunches |
+| Windows, installed | [WinSparkle](https://winsparkle.org/) | Runs `…-setup.exe /SILENT`, which reopens LGM |
+| Windows portable zip, Linux | GitHub API check | Links to the release page |
+
+LGM 0.5.1 and older only have the GitHub API check, so those users install 0.6.0 by hand once.
+
+The updaters read `appcast-macos-arm64.xml`, `appcast-macos-x86_64.xml` or `appcast-windows.xml` from `releases/latest/download/`. `scripts/make-appcast.py` writes them in the release job, so a release marked as a pre-release is not offered to anyone.
+
+### Update signing key
+
+Every update is signed with one Ed25519 key. The public half is `LGM_UPDATE_PUBLIC_KEY` in `CMakeLists.txt`; the private half is the `SPARKLE_PRIVATE_KEY` GitHub Actions secret and must never be committed. The macOS app has no Apple Developer ID, so this key is the only thing its updates are checked against: **if it is lost, installed copies can never update themselves again**, and whoever holds it can sign an update they will accept. Keep a backup.
+
+The release job stops if the secret is missing, does not match the public key, or if the tag differs from the version in `CMakeLists.txt`.
 
 ## Code signing (recommended before wide distribution)
 

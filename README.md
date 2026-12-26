@@ -6,7 +6,7 @@ The app targets coursework-style system dynamics (mechanical, electrical, fluid,
 
 ![LGM electrical example](src/assets/screenshot_electrical_example.png)
 
-**Download:** [v0.5.1](https://github.com/FurkanKaraketir/LGM/releases/tag/v0.5.1) — Windows installer or portable zip, macOS `.dmg` or portable zip, Linux AppImage.
+**Download:** [v0.6.0](https://github.com/FurkanKaraketir/LGM/releases/tag/v0.6.0) — Windows installer or portable zip, macOS `.dmg` or portable zip, Linux AppImage.
 
 **Documentation:** [GitHub Wiki](https://github.com/FurkanKaraketir/LGM/wiki) — user guides, theory, and developer reference (synced from `docs/`).
 
@@ -68,7 +68,7 @@ Analysis output for the examples is pinned by golden files: `docs/publication/be
 
 ## Releases and updates
 
-Tagged releases (`v0.5.1` is the latest) are built for Windows, macOS, and Linux via GitHub Actions and published on [GitHub Releases](https://github.com/FurkanKaraketir/LGM/releases).
+Tagged releases (`v0.6.0` is the latest) are built for Windows, macOS, and Linux via GitHub Actions and published on [GitHub Releases](https://github.com/FurkanKaraketir/LGM/releases).
 
 | Platform | Installer | Portable |
 |----------|-----------|----------|
@@ -78,7 +78,7 @@ Tagged releases (`v0.5.1` is the latest) are built for Windows, macOS, and Linux
 | Linux (glibc 2.35+: Ubuntu 22.04, Debian 12 or newer) | `LGM-x.y.z-linux-x86_64.AppImage` | — |
 
 - Maintainer guide: [docs/releases.md](docs/releases.md)
-- In-app: **Help → Check for Updates**
+- In-app: LGM checks at launch and from **Help → Check for Updates**. On macOS and installed Windows copies it downloads and installs the update itself (0.6.0 and later); the portable Windows zip and Linux link to the release page.
 
 ## Quick workflow
 
